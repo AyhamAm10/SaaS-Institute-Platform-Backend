@@ -10,6 +10,8 @@ export enum UserRole {
   DATA_ENTRY = 'DATA_ENTRY',
   /** Staff: contracts, payments and receipts (phase 3 D2). */
   ACCOUNTANT = 'ACCOUNTANT',
+  /** Staff: invigilates the exams chosen for supervision (sees only her own assignments). */
+  SUPERVISOR = 'SUPERVISOR',
   TEACHER = 'TEACHER',
   FAMILY = 'FAMILY',
   STUDENT = 'STUDENT',
@@ -21,6 +23,7 @@ export const STAFF_ROLES = [
   UserRole.REGISTRAR,
   UserRole.ACCOUNTANT,
   UserRole.DATA_ENTRY,
+  UserRole.SUPERVISOR,
 ] as const;
 
 export type StaffRole = (typeof STAFF_ROLES)[number];

@@ -66,6 +66,11 @@ describe('NotificationRemindersService', () => {
         { examId: 5, title: 'مذاكرة', examDate: '2026-11-10', sectionId: 2, subjectId: 3, sectionName: 'س' },
       ]),
       teacherOf: jest.fn<any>().mockResolvedValue(4),
+      examsOn: jest.fn<any>().mockImplementation(async (date: string) =>
+        date === '2026-11-18'
+          ? [{ examId: 7, title: 'مذاكرة أولى', examDate: date, sectionId: 2, subjectId: 3, sectionName: 'س', subjectName: 'الرياضيات' }]
+          : [],
+      ),
     };
     const events = { absences: jest.fn<any>(), installment: jest.fn<any>() };
     const notify = jest.fn<any>();
@@ -91,5 +96,20 @@ describe('NotificationRemindersService', () => {
     expect(events.absences).toHaveBeenCalledWith([1], '2026-11-17');
     expect(reminders.installmentsDue).toHaveBeenCalledWith('2026-11-18', '2026-11-20');
     expect(notify.mock.calls[0][0]).toMatchObject({ type: 'MARKS_REMINDER', userIds: [40], dedupeKey: 'marks:5' });
+  });
+
+  it('reminds the subject teacher of an exam tomorrow (once, with the subject and the exam to open)', async () => {
+    const { service, reminders, notify } = build(10 * 60);
+    await expect(service.run()).resolves.toBe(5);
+    expect(reminders.examsOn).toHaveBeenCalledWith('2026-11-17');
+    expect(reminders.examsOn).toHaveBeenCalledWith('2026-11-18');
+    const sent = notify.mock.calls.map((c) => c[0] as Record<string, unknown>).find((n) => n['type'] === 'EXAM_REMINDER');
+    expect(sent).toMatchObject({
+      userIds: [40],
+      title: 'لديك مذاكرة غداً',
+      body: 'الرياضيات - س: مذاكرة أولى (2026/11/18)',
+      extra: { examId: 7, sectionId: 2 },
+      dedupeKey: 'exam-soon:7:tomorrow',
+    });
   });
 });

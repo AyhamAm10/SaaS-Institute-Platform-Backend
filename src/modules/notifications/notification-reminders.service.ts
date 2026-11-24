@@ -17,7 +17,8 @@ const MARKS_LOOKBACK_DAYS = 14;
 
 /**
  * Hourly per-institute reminders built from the current state: today's
- * absences, installments due soon or overdue, exams waiting for marks.
+ * absences, installments due soon or overdue, exams waiting for marks, and
+ * exams tomorrow / today (to the subject teacher).
  * Each one is sent once (dedupe keys), so running every hour is safe.
  */
 @Injectable()
@@ -41,7 +42,27 @@ export class NotificationRemindersService {
     await this.events.installment('due', await this.reminders.installmentsDue(shiftLocalDate(today, 1), shiftLocalDate(today, DUE_SOON_DAYS)));
     await this.events.installment('overdue', await this.reminders.installmentsOverdue());
     await this.marksReminders(today);
-    return 4;
+    await this.examReminders(today);
+    return 5;
+  }
+
+  /** The subject teacher hears about an exam the day before and again the morning of it (each once). */
+  private async examReminders(today: string): Promise<void> {
+    for (const [when, date] of [['tomorrow', shiftLocalDate(today, 1)], ['today', today]] as const) {
+      for (const exam of await this.reminders.examsOn(date)) {
+        const teacherId = await this.reminders.teacherOf(exam.sectionId, exam.subjectId);
+        if (!teacherId) continue;
+        const userId = (await this.audience.teacherUsers([teacherId])).get(teacherId);
+        if (!userId) continue;
+        await this.notifications.notify({
+          type: T.EXAM_REMINDER,
+          ...messages.examSoon(when, exam.title, exam.sectionName, exam.subjectName, exam.examDate),
+          userIds: [userId],
+          extra: { examId: exam.examId, sectionId: exam.sectionId },
+          dedupeKey: `exam-soon:${exam.examId}:${when}`,
+        });
+      }
+    }
   }
 
   private async marksReminders(today: string): Promise<void> {

@@ -14,6 +14,29 @@ const EXAM_INCLUDE = {
   _count: { select: { results: true } },
 } as const;
 
+/** What the administration sees: the exam with its supervisors. */
+const EXAM_ADMIN_INCLUDE = {
+  ...EXAM_INCLUDE,
+  supervisors: {
+    select: { user: { select: { id: true, fullName: true } } },
+    orderBy: { id: 'asc' },
+  },
+} as const;
+
+type AdminExamRow = Exam & {
+  section: { id: number; name: string; academicYearId: number };
+  subject: { id: number; name: string };
+  examType: { id: number; name: string } | null;
+  _count: { results: number };
+  supervisors: { user: { id: number; fullName: string } }[];
+};
+
+/** The supervisors as a flat list `[{ id, fullName }]`. */
+function withSupervisors(row: AdminExamRow) {
+  const { supervisors, ...exam } = row;
+  return { ...exam, supervisors: supervisors.map((s) => s.user) };
+}
+
 /** Exam with the relations of EXAM_INCLUDE. */
 export interface ExamWithRefs extends Exam {
   section: { id: number; name: string; academicYearId: number };
@@ -35,10 +58,11 @@ export class ExamRepository extends ContextScopedRepository<Exam> {
   }
 
   async findDetails(id: number) {
-    return this.client.exam.findFirst({
+    const row = await this.client.exam.findFirst({
       where: this.scopeWhere({ id }),
-      include: EXAM_INCLUDE,
+      include: EXAM_ADMIN_INCLUDE,
     });
+    return row ? withSupervisors(row as unknown as AdminExamRow) : null;
   }
 
   /** `onlyPairs`: teacher scope, only these (section, subject) pairs. */
@@ -70,14 +94,19 @@ export class ExamRepository extends ContextScopedRepository<Exam> {
     const [data, total] = await Promise.all([
       this.client.exam.findMany({
         where: scoped,
-        include: EXAM_INCLUDE,
+        include: EXAM_ADMIN_INCLUDE,
         orderBy: [{ examDate: 'desc' }, { id: 'desc' }],
         skip: (query.page - 1) * query.limit,
         take: query.limit,
       }),
       this.client.exam.count({ where: scoped }),
     ]);
-    return createPaginatedResult(data, total, query.page, query.limit);
+    return createPaginatedResult(
+      (data as unknown as AdminExamRow[]).map(withSupervisors),
+      total,
+      query.page,
+      query.limit,
+    );
   }
 
   /** Exams of a year between two local dates, soonest first (dashboard). */

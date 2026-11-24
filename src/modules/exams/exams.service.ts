@@ -5,6 +5,10 @@ import {
   Injectable,
   Optional,
 } from '@nestjs/common';
+import { ExamSupervisorRepository } from './exam-supervisor.repository';
+import { SupervisorsService } from '../staff/supervisors.service';
+import { InstituteClockService } from '../institutes/institute-clock.service';
+import { UserRole } from '../../common/types/user-role.enum';
 import { StudyNotificationEventsService } from '../notifications/study-notification-events.service';
 import { Exam, ExamResultStatus, Prisma } from '@prisma/client';
 import { ExamRepository, ExamResultRepository } from './exam.repository';
@@ -33,7 +37,7 @@ import {
 const UPCOMING_DAYS = 14;
 const UPCOMING_LIMIT = 5;
 const RECENT_DAYS = 30;
-import {
+import { SetExamSupervisorsDto,
   CreateExamDto,
   ExamQueryDto,
   SaveResultsDto,
@@ -71,11 +75,47 @@ export class ExamsService {
     private readonly transactionHelper: TransactionHelper,
     @Inject(TeacherScopeService)
     private readonly teacherScope: TeacherScopeService,
+    @Inject(ExamSupervisorRepository)
+    private readonly supervisorRepository: ExamSupervisorRepository,
+    @Inject(SupervisorsService)
+    private readonly supervisors: SupervisorsService,
+    @Inject(InstituteClockService) private readonly clock: InstituteClockService,
     /** Optional so unit tests that do not cover notifications need no mock. */
     @Optional()
     @Inject(StudyNotificationEventsService)
     private readonly events?: StudyNotificationEventsService,
   ) {}
+
+  /** Supervision belongs to the administration: a teacher may not set or change it. */
+  private assertCanSetSupervision(): void {
+    Ensure.custom(
+      RequestContext.get()?.role === UserRole.TEACHER,
+      ErrorMessages.get('permission_denied'),
+      403,
+    );
+  }
+
+  /** Active supervisors to pick from (options of the exam form). */
+  async supervisorOptions() {
+    return this.supervisors.listActive();
+  }
+
+  /** Replaces the supervisors of an exam held under supervision. */
+  async setSupervisors(id: number, dto: SetExamSupervisorsDto) {
+    this.assertCanSetSupervision();
+    const exam = await this.getExam(id);
+    Ensure.custom(!exam.needsSupervision && dto.userIds.length > 0, ErrorMessages.get('exam_not_for_supervision'), 400);
+    const chosen = await this.supervisors.assertAllActive(dto.userIds);
+    await this.supervisorRepository.replace(id, chosen.map((u) => u.id));
+    return this.findDetails(id);
+  }
+
+  /** The caller's own supervisions from today on (role SUPERVISOR). */
+  async mySupervisions() {
+    const today = await this.clock.today();
+    const items = await this.supervisorRepository.upcomingOf(RequestContext.getUserId(), today, 200);
+    return { today, items };
+  }
 
   /** Teachers only see the exams of the subjects they teach (role.md §8.6). */
   async findAll(query: ExamQueryDto) {
@@ -108,6 +148,7 @@ export class ExamsService {
     );
     if (!inPlan) fail('exam_subject_not_in_section');
     await this.validateCommon(section.academicYearId, dto);
+    if (dto.needsSupervision !== undefined) this.assertCanSetSupervision();
 
     const exam = await this.examRepository.create({
       sectionId: section.id,
@@ -117,6 +158,7 @@ export class ExamsService {
       examDate: dateOnly(dto.examDate),
       maxMark: new Prisma.Decimal(dto.maxMark),
       passMark: new Prisma.Decimal(dto.passMark),
+      ...(dto.needsSupervision !== undefined && { needsSupervision: dto.needsSupervision }),
     });
     const details = await this.findDetails(exam.id);
     void this.events?.examCreated({
@@ -146,6 +188,7 @@ export class ExamsService {
       passMark: dto.passMark ?? Number(exam.passMark),
     };
     await this.validateCommon(section.academicYearId, merged);
+    if (dto.needsSupervision !== undefined) this.assertCanSetSupervision();
 
     const results = await this.resultRepository.findByExam(id);
     if (
@@ -161,7 +204,10 @@ export class ExamsService {
         examDate: dateOnly(merged.examDate),
         maxMark: new Prisma.Decimal(merged.maxMark),
         passMark: new Prisma.Decimal(merged.passMark),
+        ...(dto.needsSupervision !== undefined && { needsSupervision: dto.needsSupervision }),
       });
+      // no longer under supervision: the chosen supervisors are released
+      if (dto.needsSupervision === false) await this.supervisorRepository.clear(id);
       for (const r of results) {
         const status = resultStatus(
           num(r.mark),

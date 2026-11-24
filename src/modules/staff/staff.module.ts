@@ -9,8 +9,9 @@ import { StaffActivityService } from './staff-activity.service';
 import { AuditLogRepository } from './audit-log.repository';
 import { AuditController } from './audit.controller';
 import { AuditViewService } from './audit-view.service';
+import { SupervisorsService } from './supervisors.service';
 
-/** Staff accounts: admins, registrars, accountants (phase 3 D2) + activity (D3). */
+/** Staff accounts: admins, registrars, accountants, supervisors (phase 3 D2) + activity (D3). */
 @Module({
   imports: [AuthModule, InstitutesModule, UsersModule],
   controllers: [StaffController, AuditController],
@@ -20,7 +21,8 @@ import { AuditViewService } from './audit-view.service';
     StaffActivityService,
     AuditViewService,
     AuditLogRepository,
+    SupervisorsService,
   ],
-  exports: [StaffActivityService],
+  exports: [StaffActivityService, SupervisorsService],
 })
 export class StaffModule {}

@@ -75,6 +75,7 @@ model Institute {
   religions             Religion[]
   languages             Language[]
   enrollmentSituations  EnrollmentSituation[]
+  examSupervisors       ExamSupervisor[]
 
   @@map("institutes")
 }
@@ -104,6 +105,7 @@ model User {
   notifications       Notification[]
   deviceTokens        DeviceToken[]
   notificationSetting NotificationSetting?
+  examSupervisions    ExamSupervisor[]
 
   /// Phone is unique per institute (same parent may belong to several institutes)
   @@unique([instituteId, phone])
@@ -820,31 +822,52 @@ model ExamType {
 /// An exam is defined by section + subject (+ optional type). Linking it to a
 /// concrete lesson is optional.
 model Exam {
-  id          Int      @id @default(autoincrement())
-  instituteId Int      @map("institute_id")
-  sectionId   Int      @map("section_id")
-  subjectId   Int      @map("subject_id")
-  examTypeId  Int?     @map("exam_type_id")
-  lessonId    Int?     @unique @map("lesson_id")
-  title       String
-  examDate    DateTime @map("exam_date") @db.Date
-  maxMark     Decimal  @map("max_mark") @db.Decimal(10, 2)
-  passMark    Decimal  @map("pass_mark") @db.Decimal(10, 2)
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
-  createdById Int?     @map("created_by_id")
-  updatedById Int?     @map("updated_by_id")
+  id               Int      @id @default(autoincrement())
+  instituteId      Int      @map("institute_id")
+  sectionId        Int      @map("section_id")
+  subjectId        Int      @map("subject_id")
+  examTypeId       Int?     @map("exam_type_id")
+  lessonId         Int?     @unique @map("lesson_id")
+  title            String
+  examDate         DateTime @map("exam_date") @db.Date
+  maxMark          Decimal  @map("max_mark") @db.Decimal(10, 2)
+  passMark         Decimal  @map("pass_mark") @db.Decimal(10, 2)
+  /// The exam is held under supervision: supervisors (role SUPERVISOR) are chosen for it.
+  needsSupervision Boolean  @default(false) @map("needs_supervision")
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+  createdById      Int?     @map("created_by_id")
+  updatedById      Int?     @map("updated_by_id")
 
-  institute Institute    @relation(fields: [instituteId], references: [id])
-  section   Section      @relation(fields: [sectionId], references: [id])
-  subject   Subject      @relation(fields: [subjectId], references: [id])
-  examType  ExamType?    @relation(fields: [examTypeId], references: [id])
-  lesson    Lesson?      @relation(fields: [lessonId], references: [id])
-  results   ExamResult[]
+  institute   Institute        @relation(fields: [instituteId], references: [id])
+  section     Section          @relation(fields: [sectionId], references: [id])
+  subject     Subject          @relation(fields: [subjectId], references: [id])
+  examType    ExamType?        @relation(fields: [examTypeId], references: [id])
+  lesson      Lesson?          @relation(fields: [lessonId], references: [id])
+  results     ExamResult[]
+  supervisors ExamSupervisor[]
 
   @@unique([instituteId, id])
   @@index([instituteId, sectionId, subjectId])
   @@map("exams")
+}
+
+/// A supervisor (user with role SUPERVISOR) assigned to an exam held under supervision.
+model ExamSupervisor {
+  id          Int      @id @default(autoincrement())
+  instituteId Int      @map("institute_id")
+  examId      Int      @map("exam_id")
+  userId      Int      @map("user_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  institute Institute @relation(fields: [instituteId], references: [id])
+  exam      Exam      @relation(fields: [examId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id])
+
+  @@unique([instituteId, id])
+  @@unique([examId, userId])
+  @@index([instituteId, userId])
+  @@map("exam_supervisors")
 }
 
 model ExamResult {

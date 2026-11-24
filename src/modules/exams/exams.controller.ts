@@ -17,6 +17,7 @@ import {
   DeleteExamQueryDto,
   ExamQueryDto,
   SaveResultsDto,
+  SetExamSupervisorsDto,
   UpdateExamDto,
 } from './dto/exam.dto';
 import {
@@ -30,6 +31,12 @@ import { MARKS_ENTER, Resource } from '../../common/types/permissions';
 @RequireResource(Resource.Exams)
 export class ExamsController {
   constructor(@Inject(ExamsService) private readonly exams: ExamsService) {}
+
+  /** Active supervisors to choose from (administration). */
+  @Get('exams/supervisors')
+  async supervisorOptions() {
+    return this.exams.supervisorOptions();
+  }
 
   @Get('exams')
   async findAll(@Query() query: ExamQueryDto) {
@@ -52,6 +59,15 @@ export class ExamsController {
     @Body() dto: UpdateExamDto,
   ) {
     return this.exams.update(id, dto);
+  }
+
+  /** The supervisors of an exam held under supervision, as a whole (exams.manage; not for teachers). */
+  @Put('exams/:id/supervisors')
+  async setSupervisors(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: SetExamSupervisorsDto,
+  ) {
+    return this.exams.setSupervisors(id, dto);
   }
 
   /** `?force=true` is required when the exam already has marks. */

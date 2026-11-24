@@ -31,6 +31,7 @@ export const NotificationType = {
   TEACHER_EXAM_CREATED: 'TEACHER_EXAM_CREATED',
   MARKS_REMINDER: 'MARKS_REMINDER',
   LESSON_REMINDER: 'LESSON_REMINDER',
+  EXAM_REMINDER: 'EXAM_REMINDER',
 } as const;
 export type NotificationType =
   (typeof NotificationType)[keyof typeof NotificationType];
@@ -56,6 +57,7 @@ export const CATEGORY_OF: Record<NotificationType, NotificationCategory> = {
   [T.TEACHER_EXAM_CREATED]: C.STUDY,
   [T.MARKS_REMINDER]: C.STUDY,
   [T.LESSON_REMINDER]: C.STUDY,
+  [T.EXAM_REMINDER]: C.STUDY,
 };
 
 /** Screen opened in the apps when the notification is tapped. */
@@ -77,6 +79,7 @@ export const PATH_OF: Record<NotificationType, string> = {
   [T.TEACHER_EXAM_CREATED]: '/notifications',
   [T.MARKS_REMINDER]: '/notifications',
   [T.LESSON_REMINDER]: '/timetable',
+  [T.EXAM_REMINDER]: '/notifications',
 };
 
 /** What a domain event asks to send (one row per user in the inbox). */

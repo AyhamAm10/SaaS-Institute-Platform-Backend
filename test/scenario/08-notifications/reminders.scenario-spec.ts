@@ -105,6 +105,37 @@ describe('[T5] 8.4-8.5 reminders', () => {
     expect(items.map((n) => n.body)).toEqual(['بلا علامات - التاسع - أ (2026/11/13)']);
   });
 
+  it('[NTF-45] exam reminder: the subject teacher hears the day before and the morning of it, each once', async () => {
+    setClock('2026-11-18 10:00');
+    const exam = (title: string, examDate: string) =>
+      inst.admin.post('/exams', { sectionId: section, subjectId: subject, title, examDate, maxMark: 20, passMark: 10 });
+    await exam('مذاكرة اليوم', '2026-11-18');
+    await exam('مذاكرة الغد', '2026-11-19');
+    await exam('مذاكرة بعد يومين', '2026-11-20');
+    await reminders();
+    await reminders(); // an hour later in real life: nothing new
+    await waitFor(rami, 'EXAM_REMINDER');
+    const first = await settled(rami, 'EXAM_REMINDER');
+    expect(first.map((n) => [n.title, n.body]).sort()).toEqual([
+      ['لديك مذاكرة اليوم', 'الرياضيات - التاسع - أ: مذاكرة اليوم (2026/11/18)'],
+      ['لديك مذاكرة غداً', 'الرياضيات - التاسع - أ: مذاكرة الغد (2026/11/19)'],
+    ]);
+    // the next morning: the exam of the day, and the one of the day after becomes "tomorrow"
+    setClock('2026-11-19 09:00');
+    await reminders();
+    const second = await settled(rami, 'EXAM_REMINDER');
+    expect(second.map((n) => n.body).sort()).toEqual([
+      'الرياضيات - التاسع - أ: مذاكرة الغد (2026/11/19)',
+      'الرياضيات - التاسع - أ: مذاكرة اليوم (2026/11/18)',
+      'الرياضيات - التاسع - أ: مذاكرة بعد يومين (2026/11/20)',
+      'الرياضيات - التاسع - أ: مذاكرة الغد (2026/11/19)',
+    ].sort());
+    expect(second.filter((n) => n.title === 'لديك مذاكرة اليوم')).toHaveLength(2); // the 18th's and the 19th's
+    // the family and the student hear nothing of this reminder
+    expect(await settled(fam.due1, 'EXAM_REMINDER')).toHaveLength(0);
+    setClock('2026-11-18 10:00');
+  });
+
   describe('8.5 lesson reminder', () => {
     const lessonNotices = async () => (await settled(rami, 'LESSON_REMINDER')).map((n) => n.title).reverse();
 

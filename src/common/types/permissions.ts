@@ -36,10 +36,26 @@ export const MARKS_ENTER = 'marks.enter';
  */
 export const RECORDS_DELETE = 'records.delete';
 
+/**
+ * Reading one's own exam supervisions (`GET /supervision/my`). Only the supervisor role has it
+ * (not the admins: they choose the supervisors, they do not supervise) and it is all she has:
+ * she never sees students, marks or the dashboard numbers.
+ */
+export const SUPERVISION_VIEW = 'supervision.view';
+
+/**
+ * The follow-up portal of a guardian or a student on the web (2026-11-23): the dashboard shell with
+ * one page that reads `/mobile/...` (the same read-only API as the parents app, which already limits
+ * every read to the caller's own children). It is all these two roles have.
+ */
+export const PORTAL_VIEW = 'portal.view';
+
 export type Permission =
   | `${Resource}.${Action}`
   | typeof MARKS_ENTER
-  | typeof RECORDS_DELETE;
+  | typeof RECORDS_DELETE
+  | typeof SUPERVISION_VIEW
+  | typeof PORTAL_VIEW;
 
 export function permission(resource: Resource, action: Action): Permission {
   return `${resource}.${action}`;
@@ -97,6 +113,11 @@ const ROLE_PERMISSIONS: Record<string, readonly Permission[]> = {
     ),
     ...manage(Resource.Fees),
   ],
+  // Supervisor (2026-11-23): only her own assignments; the exam data is read by the administration
+  [UserRole.SUPERVISOR]: [SUPERVISION_VIEW],
+  // Guardians and students: only the portal (their data is limited by the mobile API itself)
+  [UserRole.FAMILY]: [PORTAL_VIEW],
+  [UserRole.STUDENT]: [PORTAL_VIEW],
   // Teacher scope (own sections / subjects) is enforced in the services
   [UserRole.TEACHER]: [
     ...view(Resource.Attendance, Resource.Exams, Resource.Academic),
@@ -106,14 +127,17 @@ const ROLE_PERMISSIONS: Record<string, readonly Permission[]> = {
   ],
 };
 
-/** Roles that may use the admin dashboard. */
+/** Roles that may sign in to the web dashboard (guardians and students only reach the portal page). */
 export const DASHBOARD_ROLES: readonly string[] = [
   UserRole.SUPER_ADMIN,
   UserRole.INSTITUTE_ADMIN,
   UserRole.REGISTRAR,
   UserRole.DATA_ENTRY,
   UserRole.ACCOUNTANT,
+  UserRole.SUPERVISOR,
   UserRole.TEACHER,
+  UserRole.FAMILY,
+  UserRole.STUDENT,
 ];
 
 export function permissionsOf(role: string | undefined | null): Permission[] {

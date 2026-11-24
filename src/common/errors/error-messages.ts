@@ -195,6 +195,8 @@ const messages: Record<string, Record<string, string>> = {
       'The exam date is outside the section academic year',
     exam_invalid_marks:
       'The pass mark must be greater than 0 and not above the maximum mark',
+    supervisor_invalid: 'Every supervisor must be an active supervisor of the institute',
+    exam_not_for_supervision: 'This exam is not marked as needing supervision',
     exam_has_results:
       'This exam already has {count} mark(s); confirm to delete it with its marks',
     exam_mark_out_of_range: 'Marks must be between 0 and {max}',
@@ -405,6 +407,8 @@ const messages: Record<string, Record<string, string>> = {
     exam_date_outside_year: 'تاريخ المذاكرة خارج السنة الدراسية للشعبة',
     exam_invalid_marks:
       'علامة النجاح يجب أن تكون أكبر من صفر ولا تتجاوز العلامة العظمى',
+    supervisor_invalid: 'يجب أن تكون كل مشرفة مشرفةً فعّالة في المعهد',
+    exam_not_for_supervision: 'هذه المذاكرة غير محددة للمراقبة',
     exam_has_results:
       'هذه المذاكرة فيها {count} علامة؛ أكّد الحذف لحذفها مع علاماتها',
     exam_mark_out_of_range: 'العلامات يجب أن تكون بين 0 و {max}',

@@ -27,6 +27,11 @@ export async function buildWorld(inst: InstituteFixture, marker: string): Promis
   ids['know-ways'] = (await a.post('/know-ways', { name: name('طريقة') })).id;
   ids['exam-types'] = (await a.post('/exam-types', { name: name('نوع') })).id;
   ids['student-statuses'] = (await a.post('/student-statuses', { name: name('حالة') })).id;
+  // official lists (2026-11-21)
+  ids['nationalities'] = (await a.post('/nationalities', { name: name('جنسية') })).id;
+  ids['religions'] = (await a.post('/religions', { name: name('ديانة') })).id;
+  ids['languages'] = (await a.post('/languages', { name: name('لغة') })).id;
+  ids['enrollment-situations'] = (await a.post('/enrollment-situations', { name: name('وضع') })).id;
   ids['buses'] = (await a.post('/buses', { name: name('باص'), driverName: name('سائق'), driverPhone: '0944555666', plateNumber: '123456' })).id;
   ids['rooms'] = (await a.post('/rooms', { name: name('قاعة'), capacity: 30, branchId: inst.branchId })).id;
   ids['student-fields'] = (await a.post('/student-fields', { label: name('حقل'), type: 'TEXT' })).id;

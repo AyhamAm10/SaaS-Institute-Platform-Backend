@@ -12,6 +12,16 @@ export interface InstallmentReminderRow {
   dueDate: string;
 }
 
+export interface ExamDayRow {
+  examId: number;
+  title: string;
+  examDate: string;
+  sectionId: number;
+  subjectId: number;
+  sectionName: string;
+  subjectName: string;
+}
+
 export interface PendingMarksRow {
   examId: number;
   title: string;
@@ -102,6 +112,34 @@ export class NotificationRemindersRepository extends TenantAwareRepository<Notif
         sectionId: r.sectionId,
         subjectId: r.subjectId,
         sectionName: r.section.name,
+      }),
+    );
+  }
+
+  /** Exams held on one local date, with the subject name (reminder to the subject teacher). */
+  async examsOn(date: string): Promise<ExamDayRow[]> {
+    const rows = await this.client.exam.findMany({
+      where: { instituteId: this.getInstituteId(), examDate: dateOnly(date) },
+      select: {
+        id: true,
+        title: true,
+        examDate: true,
+        sectionId: true,
+        subjectId: true,
+        section: { select: { name: true } },
+        subject: { select: { name: true } },
+      },
+      take: 500,
+    });
+    return rows.map(
+      (r: { id: number; title: string; examDate: Date; sectionId: number; subjectId: number; section: { name: string }; subject: { name: string } }) => ({
+        examId: r.id,
+        title: r.title,
+        examDate: r.examDate.toISOString().slice(0, 10),
+        sectionId: r.sectionId,
+        subjectId: r.subjectId,
+        sectionName: r.section.name,
+        subjectName: r.subject.name,
       }),
     );
   }

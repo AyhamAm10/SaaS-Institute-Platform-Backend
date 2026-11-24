@@ -104,6 +104,11 @@ export const messages = {
     title: `حصتك القادمة بعد ${minutesText(minutes)}`,
     body: `${subject} - ${section}${room ? ` - ${room}` : ''}، الساعة ${start}`,
   }),
+  /** To the teacher: an exam of his subject is tomorrow or today. */
+  examSoon: (when: 'tomorrow' | 'today', title: string, section: string, subject: string, date: string): Message => ({
+    title: when === 'today' ? 'لديك مذاكرة اليوم' : 'لديك مذاكرة غداً',
+    body: `${subject} - ${section}: ${title} (${dateText(date)})`,
+  }),
   marksReminder: (title: string, section: string, date: string): Message => ({
     title: 'علامات بانتظار الإدخال',
     body: `${title} - ${section} (${dateText(date)})`,

@@ -47,6 +47,20 @@ export class CreateExamDto {
   @IsPositive()
   @Type(() => Number)
   passMark!: number;
+
+  /** The exam is held under supervision (administration only; a teacher cannot set it). */
+  @IsOptional()
+  @IsBoolean()
+  needsSupervision?: boolean;
+}
+
+/** The supervisors of an exam, as a whole (an empty list clears them). */
+export class SetExamSupervisorsDto {
+  @IsArray()
+  @ArrayMaxSize(50)
+  @IsInt({ each: true })
+  @IsPositive({ each: true })
+  userIds!: number[];
 }
 
 /** Section and subject cannot change (results belong to them). */
@@ -77,6 +91,11 @@ export class UpdateExamDto {
   @IsPositive()
   @Type(() => Number)
   passMark?: number;
+
+  /** Turning it off removes the supervisors already chosen. */
+  @IsOptional()
+  @IsBoolean()
+  needsSupervision?: boolean;
 }
 
 export class ExamQueryDto extends PaginationQueryDto {

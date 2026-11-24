@@ -78,6 +78,19 @@ export class StaffRepository extends TenantAwareRepository<User> {
     return this.count({ role: UserRole.INSTITUTE_ADMIN, isActive: true });
   }
 
+  /** Active supervisors of the institute (all, or only those among `ids`), by name. */
+  async findActiveSupervisors(ids?: number[]): Promise<{ id: number; fullName: string }[]> {
+    return this.client.user.findMany({
+      where: this.scopeWhere({
+        role: UserRole.SUPERVISOR,
+        isActive: true,
+        ...(ids && { id: { in: ids } }),
+      }),
+      select: { id: true, fullName: true },
+      orderBy: { fullName: 'asc' },
+    });
+  }
+
   /** Names of any users of the institute (deleted ones included). */
   async findNames(ids: number[]): Promise<Map<number, string>> {
     if (ids.length === 0) return new Map();

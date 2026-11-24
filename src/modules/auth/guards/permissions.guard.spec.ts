@@ -62,10 +62,15 @@ describe('permission map', () => {
     expect(hasPermission('TEACHER', 'records.delete')).toBe(false);
   });
 
-  it('has no permission for unknown roles or families / students', () => {
-    expect(permissionsOf('FAMILY')).toEqual([]);
+  it('gives families and students the portal and nothing else; unknown roles nothing', () => {
+    expect(permissionsOf('FAMILY')).toEqual(['portal.view']);
+    expect(permissionsOf('STUDENT')).toEqual(['portal.view']);
     expect(permissionsOf(undefined)).toEqual([]);
-    expect(DASHBOARD_ROLES).not.toContain('FAMILY');
+    expect(DASHBOARD_ROLES).toEqual(expect.arrayContaining(['FAMILY', 'STUDENT']));
+    // and the staff never get it: it is for the people the portal shows
+    for (const role of ['INSTITUTE_ADMIN', 'REGISTRAR', 'ACCOUNTANT', 'TEACHER', 'SUPERVISOR']) {
+      expect(hasPermission(role, 'portal.view')).toBe(false);
+    }
   });
 
   it('maps HTTP methods to actions', () => {

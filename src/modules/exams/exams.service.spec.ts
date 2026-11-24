@@ -15,6 +15,10 @@ import { ExamTypesService } from '../reference-data/exam-types/exam-types.servic
 import { EnrollmentsService } from '../enrollments/enrollments.service';
 import { TransactionHelper } from '../../database/transaction.helper';
 import { TeacherScopeService } from '../sections/teacher-scope.service';
+import { ExamSupervisorRepository } from './exam-supervisor.repository';
+import { SupervisorsService } from '../staff/supervisors.service';
+import { InstituteClockService } from '../institutes/institute-clock.service';
+import { RequestContext } from '../../context/request-context';
 import {
   examStats,
   resultStatus,
@@ -77,6 +81,8 @@ describe('ExamsService', () => {
   let sectionSubjects: any;
   let enrollments: any;
   let scope: any;
+  let supervisionRepo: any;
+  let supervisors: any;
 
   const exam = {
     id: 9,
@@ -120,6 +126,15 @@ describe('ExamsService', () => {
         { id: 2, fullName: 'سامر', familyName: null },
       ]),
     };
+    supervisionRepo = {
+      replace: jest.fn<any>().mockResolvedValue(undefined),
+      clear: jest.fn<any>().mockResolvedValue(undefined),
+      upcomingOf: jest.fn<any>().mockResolvedValue([]),
+    };
+    supervisors = {
+      listActive: jest.fn<any>().mockResolvedValue([]),
+      assertAllActive: jest.fn<any>().mockImplementation(async (ids: number[]) => ids.map((id) => ({ id, fullName: 'م' + id }))),
+    };
     const moduleRef = await Test.createTestingModule({
       providers: [
         ExamsService,
@@ -146,6 +161,9 @@ describe('ExamsService', () => {
         },
         { provide: ExamTypesService, useValue: { getById: jest.fn() } },
         { provide: EnrollmentsService, useValue: enrollments },
+        { provide: ExamSupervisorRepository, useValue: supervisionRepo },
+        { provide: SupervisorsService, useValue: supervisors },
+        { provide: InstituteClockService, useValue: { today: async () => '2026-11-23' } },
         {
           provide: TransactionHelper,
           useValue: { executeInTransaction: (fn: () => unknown) => fn() },
@@ -294,6 +312,47 @@ describe('ExamsService', () => {
     it('lets a teacher create an exam of their own subject', async () => {
       await service.create(createDto);
       expect(exams.create).toHaveBeenCalled();
+    });
+  });
+
+  describe('supervision', () => {
+    const asRole = <T>(role: string, fn: () => Promise<T>) =>
+      RequestContext.run({ userId: 7, instituteId: 1, role } as never, fn);
+
+    it('sets the supervisors of an exam that needs supervision (replacing the old ones)', async () => {
+      exams.findById.mockResolvedValue({ ...exam, needsSupervision: true });
+      await asRole('INSTITUTE_ADMIN', () => service.setSupervisors(9, { userIds: [4, 5, 4] }));
+      expect(supervisors.assertAllActive).toHaveBeenCalledWith([4, 5, 4]);
+      expect(supervisionRepo.replace).toHaveBeenCalledWith(9, [4, 5, 4]);
+    });
+
+    it('refuses supervisors on an exam not marked for supervision, but accepts clearing the list', async () => {
+      exams.findById.mockResolvedValue({ ...exam, needsSupervision: false });
+      await expect(asRole('INSTITUTE_ADMIN', () => service.setSupervisors(9, { userIds: [4] }))).rejects.toMatchObject({ status: 400 });
+      expect(supervisionRepo.replace).not.toHaveBeenCalled();
+      await asRole('INSTITUTE_ADMIN', () => service.setSupervisors(9, { userIds: [] }));
+      expect(supervisionRepo.replace).toHaveBeenCalledWith(9, []);
+    });
+
+    it('a teacher can neither set the flag nor choose supervisors', async () => {
+      exams.findById.mockResolvedValue({ ...exam, needsSupervision: true });
+      await expect(asRole('TEACHER', () => service.setSupervisors(9, { userIds: [4] }))).rejects.toMatchObject({ status: 403 });
+      await expect(asRole('TEACHER', () => service.update(9, { needsSupervision: true }))).rejects.toMatchObject({ status: 403 });
+      expect(supervisionRepo.replace).not.toHaveBeenCalled();
+    });
+
+    it('turning supervision off releases the chosen supervisors', async () => {
+      await asRole('INSTITUTE_ADMIN', () => service.update(9, { needsSupervision: false }));
+      expect(supervisionRepo.clear).toHaveBeenCalledWith(9);
+      supervisionRepo.clear.mockClear();
+      await asRole('INSTITUTE_ADMIN', () => service.update(9, { title: 'x' }));
+      expect(supervisionRepo.clear).not.toHaveBeenCalled();
+    });
+
+    it('my supervisions: the caller only, from the institute day', async () => {
+      const out = await asRole('SUPERVISOR', () => service.mySupervisions());
+      expect(supervisionRepo.upcomingOf).toHaveBeenCalledWith(7, '2026-11-23', 200);
+      expect(out).toEqual({ today: '2026-11-23', items: [] });
     });
   });
 });
