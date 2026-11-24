@@ -48,5 +48,5 @@ export class CreateStudentDto extends StudentIdentityDto {
 
   @IsObject()
   @IsOptional()
-  customFields?: Record<string, any>;
+  customFields?: Record<string, unknown>;
 }

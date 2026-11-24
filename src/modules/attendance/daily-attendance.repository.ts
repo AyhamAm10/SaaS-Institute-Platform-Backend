@@ -120,11 +120,7 @@ export class DailyAttendanceRepository extends ContextScopedRepository<DailyAtte
     to: string,
     branchId?: number,
   ): Promise<DayStatusCount[]> {
-    const rows: {
-      date: Date;
-      status: AttendanceStatus;
-      _count: { _all: number };
-    }[] = await this.client.dailyAttendance.groupBy({
+    const rows = await this.client.dailyAttendance.groupBy({
       by: ['date', 'status'],
       where: {
         instituteId: this.getInstituteId(),

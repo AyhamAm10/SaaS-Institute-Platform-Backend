@@ -38,8 +38,7 @@ export class AcademicBranchRepository extends TenantAwareRepository<AcademicBran
    * Count sections linked to this academic branch.
    */
   async countSections(academicBranchId: number): Promise<number> {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return (this.client as any).section.count({
+    return this.client.section.count({
       where: {
         academicBranchId,
         instituteId: this.getInstituteId(),

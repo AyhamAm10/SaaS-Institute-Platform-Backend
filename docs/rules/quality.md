@@ -21,7 +21,9 @@
 ## 18. TypeScript and Code Quality Standards
 
 * **Strict TypeScript**: Strict mode is enabled (`strict: true`, `noImplicitAny: true`).
-* **No `any`**: Avoid `any`. Use generics, `unknown` with type guards, or explicit Prisma generated types.
+* **No `any` — enforced**: `typescript/no-explicit-any` is an **error** in `oxlint.json` (`npm run lint` fails), for `src/` and `test/`. Use generics, `unknown` with type guards, or Prisma generated types (`Prisma.XGetPayload`, `satisfies Prisma.XInclude`). The Prisma client in repositories is typed (`DbClient` = `Prisma.TransactionClient`); never cast it. The only exception is the HTTP response default of the e2e client (`test/scenario/support/client.ts`, a single override in `oxlint.json`).
+* **No suppression comments**: `eslint-disable`, `@ts-ignore`, `@ts-expect-error`, `@ts-nocheck` are forbidden (`typescript/ban-ts-comment` is an error). Fix the type instead.
+* **Tests**: behavior is tested end to end on a real database (`test/scenario/`), never with mocked repositories or a mocked Prisma. Unit tests are for pure logic only (rules, formatters, builders given plain data).
 * **Explicit Return Types**: Public service and repository methods SHOULD have explicit return types.
 * **Linting & Formatting**: Code MUST pass `npm run lint` (`oxlint`) and `npm run format` (`prettier`).
 * **No Compiler Suppression**: Do not use `@ts-ignore` or `@ts-nocheck` to bypass compilation or type-checking errors.

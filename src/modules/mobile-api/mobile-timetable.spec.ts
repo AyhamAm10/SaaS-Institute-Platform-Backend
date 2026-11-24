@@ -11,7 +11,7 @@ const entry = (id: number, dayOfWeek: number, startTime: string, subject: string
     subject: { id, name: subject },
     teacher: { id: 1, user: { fullName: 'T' } },
     room: null,
-  }) as any;
+  }) as never;
 
 describe('mobile timetable shaping', () => {
   it('returns working days only, Saturday first, slots sorted, null for a missing room', () => {

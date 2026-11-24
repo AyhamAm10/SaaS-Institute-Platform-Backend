@@ -110,14 +110,7 @@ export class InstallmentRepository extends ContextScopedRepository<Installment> 
       count: number;
     }[]
   > {
-    const rows: {
-      subscriptionId: number;
-      _sum: {
-        amount: Prisma.Decimal | null;
-        paidAmount: Prisma.Decimal | null;
-      };
-      _count: { _all: number };
-    }[] = await this.client.installment.groupBy({
+    const rows = await this.client.installment.groupBy({
       by: ['subscriptionId'],
       where: {
         instituteId: this.getInstituteId(),

@@ -18,6 +18,54 @@ const STUDENT_REFERENCE_INCLUDE = {
   language: { select: { id: true, name: true } },
 } as const;
 
+/** What a student list row carries: family, branch, references and the context year's enrollment. */
+function studentListInclude(contextYearId: number | null) {
+  return {
+    family: {
+      select: {
+        id: true,
+        familyName: true,
+        fatherName: true,
+        motherName: true,
+        phone: true,
+      },
+    },
+    branch: {
+      select: {
+        id: true,
+        name: true,
+      },
+    },
+    ...STUDENT_REFERENCE_INCLUDE,
+    // Only the enrollment of the context year (one per student per year)
+    studentEnrollments: {
+      where: { academicYearId: contextYearId ?? -1 },
+      include: {
+        situation: { select: { id: true, name: true } },
+        examLanguage: { select: { id: true, name: true } },
+        section: {
+          select: {
+            id: true,
+            name: true,
+            grade: true,
+          },
+        },
+        academicYear: {
+          select: {
+            id: true,
+            name: true,
+            isCurrent: true,
+          },
+        },
+      },
+    },
+  } satisfies Prisma.StudentInclude;
+}
+
+export type StudentListRow = Prisma.StudentGetPayload<{
+  include: ReturnType<typeof studentListInclude>;
+}>;
+
 /** A student as the mobile apps read it (branch, status, bus, family, current enrollment). */
 export interface MobileStudentRow {
   id: number;
@@ -69,7 +117,7 @@ export class StudentRepository extends ContextScopedRepository<Student> {
     query: StudentQueryDto,
     contextYearId: number | null,
     customFilters?: Record<string, unknown>,
-  ): Promise<PaginatedResult<any>> {
+  ): Promise<PaginatedResult<StudentListRow>> {
     const instituteId = this.getInstituteId();
     const where: Prisma.StudentWhereInput = { instituteId };
 
@@ -151,53 +199,14 @@ export class StudentRepository extends ContextScopedRepository<Student> {
     const skip = (page - 1) * limit;
 
     const [data, total] = await Promise.all([
-      (this.client as any).student.findMany({
+      this.client.student.findMany({
         where: scopedWhere,
-        include: {
-          family: {
-            select: {
-              id: true,
-              familyName: true,
-              fatherName: true,
-              motherName: true,
-              phone: true,
-            },
-          },
-          branch: {
-            select: {
-              id: true,
-              name: true,
-            },
-          },
-          ...STUDENT_REFERENCE_INCLUDE,
-          // Only the enrollment of the context year (one per student per year)
-          studentEnrollments: {
-            where: { academicYearId: contextYearId ?? -1 },
-            include: {
-              situation: { select: { id: true, name: true } },
-              examLanguage: { select: { id: true, name: true } },
-              section: {
-                select: {
-                  id: true,
-                  name: true,
-                  grade: true,
-                },
-              },
-              academicYear: {
-                select: {
-                  id: true,
-                  name: true,
-                  isCurrent: true,
-                },
-              },
-            },
-          },
-        },
+        include: studentListInclude(contextYearId),
         orderBy: { createdAt: 'desc' },
         skip,
         take: limit,
       }),
-      (this.client as any).student.count({
+      this.client.student.count({
         where: scopedWhere,
       }),
     ]);
@@ -213,9 +222,9 @@ export class StudentRepository extends ContextScopedRepository<Student> {
     };
   }
 
-  async findStudentById(id: number): Promise<any | null> {
+  async findStudentById(id: number) {
     const instituteId = this.getInstituteId();
-    return (this.client as any).student.findFirst({
+    return this.client.student.findFirst({
       where: this.scopeWhere({ id, instituteId }),
       include: {
         family: true,
@@ -309,12 +318,12 @@ export class StudentRepository extends ContextScopedRepository<Student> {
       subscriptions,
       payments,
     ] = await Promise.all([
-      (this.client as any).studentEnrollment.count({ where }),
-      (this.client as any).examResult.count({ where }),
+      this.client.studentEnrollment.count({ where }),
+      this.client.examResult.count({ where }),
       // Daily attendance is the attendance the institute records (lesson attendance is unused)
-      (this.client as any).dailyAttendance.count({ where }),
-      (this.client as any).studentSubscription.count({ where }),
-      (this.client as any).payment.count({
+      this.client.dailyAttendance.count({ where }),
+      this.client.studentSubscription.count({ where }),
+      this.client.payment.count({
         where: { instituteId, subscription: { studentId } },
       }),
     ]);

@@ -119,7 +119,7 @@ export class TimetableConflictService {
         const e2 = allEntries[j]!;
         // Skip comparing an entry to itself
         if (e1.id && e2.id && e1.id === e2.id) continue;
-        if (e1 === (e2 as any)) continue;
+        if ((e1 as unknown) === e2) continue;
 
         if (
           e1.teacherId === e2.teacherId &&
@@ -181,7 +181,7 @@ export class TimetableConflictService {
       for (let j = 0; j < allEntries.length; j++) {
         const e2 = allEntries[j]!;
         if (e1.id && e2.id && e1.id === e2.id) continue;
-        if (e1 === (e2 as any)) continue;
+        if ((e1 as unknown) === e2) continue;
         if (!e2.roomId) continue;
 
         if (

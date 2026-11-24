@@ -14,8 +14,7 @@ export class InstituteScheduleConfigRepository extends TenantAwareRepository<Ins
    */
   async findConfig(): Promise<InstituteScheduleConfig | null> {
     const instituteId = this.getInstituteId();
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return (this.client as any).instituteScheduleConfig.findUnique({
+    return this.client.instituteScheduleConfig.findUnique({
       where: { instituteId },
     });
   }
@@ -27,8 +26,7 @@ export class InstituteScheduleConfigRepository extends TenantAwareRepository<Ins
     data: Omit<Prisma.InstituteScheduleConfigCreateInput, 'institute'>,
   ): Promise<InstituteScheduleConfig> {
     const instituteId = this.getInstituteId();
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return (this.client as any).instituteScheduleConfig.upsert({
+    return this.client.instituteScheduleConfig.upsert({
       where: { instituteId },
       create: {
         ...data,

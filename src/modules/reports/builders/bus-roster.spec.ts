@@ -1,5 +1,16 @@
 import { jest } from '@jest/globals';
-import { StudentReports } from './student.reports';
+import { StudentListReports } from './student-list.reports';
+
+interface DocBlock {
+  type: string;
+  title?: string;
+  emptyText?: string;
+  rows: Record<string, unknown>[];
+  items: { label: string; value: unknown }[];
+}
+
+/** A stub that resolves to a fixed value (typed by inference, no `any`). */
+const resolves = <T>(value: T) => jest.fn(async (..._args: never[]) => value);
 
 const student = (fullName: string, bus: object | null, section = 'شعبة أ') => ({
   fullName,
@@ -8,12 +19,12 @@ const student = (fullName: string, bus: object | null, section = 'شعبة أ') 
   studentEnrollments: [{ section: { name: section } }],
 });
 
-describe('StudentReports bus roster', () => {
+describe('StudentListReports bus roster', () => {
   const run = async (data: object[]) => {
-    const students = { findAll: jest.fn<any>().mockResolvedValue({ data }) };
-    const reports = new StudentReports(students as never, {} as never, {} as never, {} as never, {} as never, {} as never);
+    const students = { findAll: resolves({ data }) };
+    const reports = new StudentListReports(students as never, {} as never);
     const ctx = { query: { busId: undefined }, today: '2026-11-30', timeZone: 'Asia/Damascus' } as never;
-    return (reports.builders['bus-roster'] as (c: never) => Promise<any>)(ctx);
+    return (reports.builders['bus-roster'] as unknown as (c: never) => Promise<{ blocks: DocBlock[] }>)(ctx);
   };
 
   it('groups the students by bus with the driver and the head count in the title', async () => {
@@ -25,17 +36,17 @@ describe('StudentReports bus roster', () => {
       student('ليلى', south),
       student('بلا باص', null),
     ]);
-    const tables = body.blocks.filter((b: any) => b.type === 'table');
+    const tables = body.blocks.filter((b) => b.type === 'table');
     expect(tables).toHaveLength(2);
     expect(tables[0].title).toBe('باص الشمال · السائق: أبو علي · الهاتف: 0944 · اللوحة: 123 · الركاب: 2');
-    expect(tables[0].rows.map((r: any) => r.student)).toEqual(['أحمد', 'سامي']);
+    expect(tables[0].rows.map((r) => r.student)).toEqual(['أحمد', 'سامي']);
     expect(tables[1].title).toBe('باص الجنوب · الركاب: 1');
-    const stats = body.blocks.find((b: any) => b.type === 'stats').items;
-    expect(stats.map((s: any) => s.value)).toEqual([2, 3]);
+    const stats = body.blocks.find((b) => b.type === 'stats')!.items;
+    expect(stats.map((s) => s.value)).toEqual([2, 3]);
   });
 
   it('says so when nobody rides a bus', async () => {
     const body = await run([student('بلا باص', null)]);
-    expect(body.blocks.find((b: any) => b.type === 'table').emptyText).toBe('لا طلاب مسجلون بباص');
+    expect(body.blocks.find((b) => b.type === 'table')!.emptyText).toBe('لا طلاب مسجلون بباص');
   });
 });

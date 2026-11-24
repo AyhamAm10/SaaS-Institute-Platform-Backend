@@ -256,11 +256,7 @@ export class ExamResultRepository extends TenantAwareRepository<ExamResult> {
     academicYearId: number,
     branchId?: number,
   ): Promise<{ examId: number; averageMark: number | null; graded: number }[]> {
-    const rows: {
-      examId: number;
-      _avg: { mark: Prisma.Decimal | null };
-      _count: { mark: number };
-    }[] = await this.client.examResult.groupBy({
+    const rows = await this.client.examResult.groupBy({
       by: ['examId'],
       where: {
         instituteId: this.getInstituteId(),

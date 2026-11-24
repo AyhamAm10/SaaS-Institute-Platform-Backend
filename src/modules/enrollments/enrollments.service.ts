@@ -308,9 +308,8 @@ export class EnrollmentsService {
   }
 
   private async getSectionSubjects(sectionId: number): Promise<NamedSubject[]> {
-    const rows = (await this.sectionSubjectRepository.findSubjectsBySection(
-      sectionId,
-    )) as unknown as { subject: NamedSubject }[];
+    const rows =
+      await this.sectionSubjectRepository.findSubjectsBySection(sectionId);
     return rows.map((row) => ({ id: row.subject.id, name: row.subject.name }));
   }
 

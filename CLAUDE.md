@@ -13,5 +13,5 @@ NestJS 12 + Prisma 7 + PostgreSQL API for the multi-tenant institute platform. W
 - Feature = `src/modules/<feature>/` with controller → service → repository (+ `dto/`, module). Repositories extend `TenantAwareRepository` or `ContextScopedRepository`.
 - Branch and academic-year context comes from the `X-Branch-Id` / `X-Academic-Year-Id` headers.
 - Errors: `Ensure` + `ErrorMessages` (Arabic/English). DTOs: `class-validator`, unknown properties are rejected.
-- Verify with `npm run build`, `npm run lint`, `npm test`, `npm run test:e2e`, and `npm run test:scenario` (real database; see `test/scenario/README.md`).
+- Verify with `npm run build` and `npm run test:all` (lint, types, unit, e2e on a real `*_test` database; see `test/scenario/README.md`). No `any`, no suppression comments, no mocked repositories.
 - Never `git commit` / `git push`.

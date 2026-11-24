@@ -11,7 +11,7 @@ export class TimetableEntryRepository extends TenantAwareRepository<TimetableEnt
 
   async findByTimetable(timetableId: number) {
     const instituteId = this.getInstituteId();
-    return (this.client as any).timetableEntry.findMany({
+    return this.client.timetableEntry.findMany({
       where: { instituteId, timetableId },
       include: {
         subject: true,
@@ -38,7 +38,7 @@ export class TimetableEntryRepository extends TenantAwareRepository<TimetableEnt
     academicYearId: number,
     filter: { sectionId?: number; teacherId?: number; branchId?: number },
   ): Promise<ReportTimetableEntry[]> {
-    return (this.client as any).timetableEntry.findMany({
+    return this.client.timetableEntry.findMany({
       where: {
         instituteId: this.getInstituteId(),
         ...(filter.teacherId && { teacherId: filter.teacherId }),
@@ -67,7 +67,7 @@ export class TimetableEntryRepository extends TenantAwareRepository<TimetableEnt
 
   async findInstituteEntriesForYear(academicYearId: number) {
     const instituteId = this.getInstituteId();
-    return (this.client as any).timetableEntry.findMany({
+    return this.client.timetableEntry.findMany({
       where: {
         instituteId,
         timetable: {
@@ -103,7 +103,7 @@ export class TimetableEntryRepository extends TenantAwareRepository<TimetableEnt
     }>,
   ) {
     const instituteId = this.getInstituteId();
-    const client = this.client as any;
+    const client = this.client;
 
     // Delete non-locked entries
     await client.timetableEntry.deleteMany({

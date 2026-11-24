@@ -14,19 +14,19 @@ describe('AuthCookiesService', () => {
 
   beforeEach(() => {
     mockConfigService = {
-      get: jest.fn((key: string, defaultValue?: any) => {
+      get: jest.fn((key: string, defaultValue?: unknown) => {
         if (key === 'COOKIE_SECURE') return 'false';
         if (key === 'COOKIE_SAME_SITE') return 'lax';
         if (key === 'JWT_ACCESS_EXPIRES_IN') return '15m';
         if (key === 'JWT_REFRESH_EXPIRES_IN') return '7d';
         return defaultValue;
       }),
-    } as any;
+    } as never;
 
     mockResponse = {
       cookie: jest.fn(),
       clearCookie: jest.fn(),
-    } as any;
+    } as never;
 
     service = new AuthCookiesService(mockConfigService);
   });

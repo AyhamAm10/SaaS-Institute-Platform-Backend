@@ -89,8 +89,7 @@ export class AcademicYearRepository extends TenantAwareRepository<AcademicYear> 
    * Uses updateMany via the raw client for bulk operations.
    */
   async unsetCurrentYear(): Promise<void> {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    await (this.client as any).academicYear.updateMany({
+    await this.client.academicYear.updateMany({
       where: { instituteId: this.getInstituteId(), isCurrent: true },
       data: { isCurrent: false },
     });
@@ -113,8 +112,7 @@ export class AcademicYearRepository extends TenantAwareRepository<AcademicYear> 
    */
   async lockInstituteForUpdate(): Promise<void> {
     const instituteId = this.getInstituteId();
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    await (this.client as any)
+    await this.client
       .$executeRaw`SELECT id FROM institutes WHERE id = ${instituteId} FOR UPDATE`;
   }
 
@@ -153,8 +151,7 @@ export class AcademicYearRepository extends TenantAwareRepository<AcademicYear> 
       where['branchId'] = effectiveBranchId;
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return (this.client as any).section.findMany({
+    return this.client.section.findMany({
       where,
       include: {
         branch: { select: { id: true, name: true } },

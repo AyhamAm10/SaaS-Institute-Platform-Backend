@@ -30,8 +30,7 @@ export class InstituteRepository extends SystemRepository<Institute> {
   }
 
   async createAdminLink(instituteId: number, userId: number) {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return (this.client as any).instituteAdmin.create({
+    return this.client.instituteAdmin.create({
       data: { instituteId, userId },
     });
   }
@@ -40,8 +39,7 @@ export class InstituteRepository extends SystemRepository<Institute> {
    * Find an institute by ID including its administrators.
    */
   async findByIdWithAdmins(id: number) {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return (this.client as any).institute.findUnique({
+    return this.client.institute.findUnique({
       where: { id },
       include: {
         instituteAdmins: {

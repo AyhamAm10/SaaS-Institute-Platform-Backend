@@ -44,8 +44,7 @@ export class AcademicBranchesService {
     instituteId: number,
   ): Promise<AcademicBranch[]> {
     return this.transactionHelper.executeInTransaction(async () => {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const client = (this.branchRepository as any).client;
+      const client = this.branchRepository.rawClient;
       const branches: AcademicBranch[] = [];
 
       for (const def of DEFAULT_ACADEMIC_BRANCHES) {

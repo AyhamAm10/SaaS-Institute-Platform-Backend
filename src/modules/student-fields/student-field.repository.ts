@@ -17,7 +17,7 @@ export class StudentFieldRepository extends TenantAwareRepository<StudentField> 
       where.isActive = true;
     }
 
-    return (this.client as any).studentField.findMany({
+    return this.client.studentField.findMany({
       where,
       orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
     });
@@ -25,14 +25,14 @@ export class StudentFieldRepository extends TenantAwareRepository<StudentField> 
 
   async findByName(name: string): Promise<StudentField | null> {
     const instituteId = this.getInstituteId();
-    return (this.client as any).studentField.findFirst({
+    return this.client.studentField.findFirst({
       where: { instituteId, name },
     });
   }
 
   async findFieldById(id: number): Promise<StudentField | null> {
     const instituteId = this.getInstituteId();
-    return (this.client as any).studentField.findFirst({
+    return this.client.studentField.findFirst({
       where: { id, instituteId },
     });
   }
@@ -42,7 +42,7 @@ export class StudentFieldRepository extends TenantAwareRepository<StudentField> 
     option: string,
   ): Promise<number> {
     const instituteId = this.getInstituteId();
-    return (this.client as any).student.count({
+    return this.client.student.count({
       where: {
         instituteId,
         deletedAt: null,
@@ -56,7 +56,7 @@ export class StudentFieldRepository extends TenantAwareRepository<StudentField> 
 
   async countStudentsUsingField(fieldName: string): Promise<number> {
     const instituteId = this.getInstituteId();
-    return (this.client as any).student.count({
+    return this.client.student.count({
       where: {
         instituteId,
         deletedAt: null,

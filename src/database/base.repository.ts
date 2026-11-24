@@ -1,5 +1,5 @@
 import { PrismaService } from './prisma.service';
-import { TransactionContext } from './transaction.context';
+import { DbClient, TransactionContext } from './transaction.context';
 import { PaginationQueryDto } from '../common/pagination/pagination.dto';
 import {
   createPaginatedResult,
@@ -43,14 +43,23 @@ export abstract class BaseRepository<T> {
    * Returns the active transaction client or the regular PrismaService.
    * This makes transactions transparent to all repository methods.
    */
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  protected get client(): Record<string, any> {
+  protected get client(): DbClient {
     return TransactionContext.get() ?? this.prisma;
+  }
+
+  /**
+   * The active client for a service that must run several models' queries inside
+   * one transaction. Prefer a repository method; use this only for that case.
+   */
+  get rawClient(): DbClient {
+    return this.client;
   }
 
   /** Access the Prisma model delegate (e.g., prisma.user, prisma.institute). */
   protected get delegate(): PrismaDelegate {
-    return this.client[this.modelName] as PrismaDelegate;
+    return (this.client as unknown as Record<string, PrismaDelegate>)[
+      this.modelName
+    ] as PrismaDelegate;
   }
 
   async findById(id: number): Promise<T | null> {

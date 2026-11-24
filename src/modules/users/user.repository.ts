@@ -44,8 +44,7 @@ export class UserRepository extends TenantAwareRepository<User> {
 
   /** Find a user by ID with their institute data, scoped to current tenant. */
   async findByIdWithInstitute(id: number) {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return (this.client as any).user.findFirst({
+    return this.client.user.findFirst({
       where: this.notDeleted({
         id,
         instituteId: this.getInstituteId(),

@@ -13,12 +13,12 @@
     "start:dev": "nest start --watch",
     "start:debug": "nest start --debug --watch",
     "start:prod": "node dist/main",
-    "lint": "oxlint src/ test/",
+    "lint": "oxlint -c oxlint.json src/ test/",
     "test": "cross-env NODE_OPTIONS=--experimental-vm-modules jest",
     "test:watch": "cross-env NODE_OPTIONS=--experimental-vm-modules jest --watch",
     "test:cov": "cross-env NODE_OPTIONS=--experimental-vm-modules jest --coverage",
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
-    "test:e2e": "cross-env NODE_OPTIONS=--experimental-vm-modules jest --config ./test/jest-e2e.json",
+    "test:e2e": "cross-env NODE_OPTIONS=--experimental-vm-modules jest --config ./test/jest-scenario.json",
     "prisma:generate": "prisma generate",
     "prisma:seed": "prisma db seed",
     "prisma:studio": "prisma studio",
@@ -27,7 +27,10 @@
     "prisma:migrate:create": "prisma migrate dev --create-only",
     "prisma:deploy": "prisma migrate deploy",
     "seed:mobile-demo": "tsx prisma/seed-mobile-demo.ts",
-    "test:scenario": "cross-env NODE_OPTIONS=--experimental-vm-modules jest --config ./test/jest-scenario.json"
+    "test:scenario": "npm run test:e2e",
+    "typecheck": "tsc -p tsconfig.test.json",
+    "test:all": "node scripts/test-all.mjs",
+    "test:all:fresh": "node scripts/test-all.mjs --fresh"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

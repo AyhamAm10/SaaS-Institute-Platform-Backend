@@ -2,6 +2,9 @@ import { jest } from '@jest/globals';
 import { AuditViewService } from './audit-view.service';
 import { auditChanges, auditLabel } from './audit-view.rules';
 
+/** A stub that resolves to a fixed value (typed by inference, no `any`). */
+const resolves = <T>(value: T) => jest.fn(async (..._args: never[]) => value);
+
 describe('audit view rules', () => {
   it('lists the fields that really changed, with the value before and after', () => {
     const changes = auditChanges(
@@ -37,15 +40,15 @@ describe('AuditViewService', () => {
     { id: 2, userId: 5, entity: 'student', entityId: 9, action: 'UPDATE', createdAt: new Date('2026-11-10T08:00:00Z'), before: { fullName: 'سامي', phone: '1' }, changes: { phone: '2' } },
     { id: 1, userId: null, entity: 'payment', entityId: 3, action: 'DELETE', createdAt: new Date('2026-11-09T08:00:00Z'), before: { receiptNumber: 12 }, changes: null },
   ];
-  let logs: { search: jest.Mock<any> };
+  let logs: { search: ReturnType<typeof resolves> };
   let service: AuditViewService;
 
   beforeEach(() => {
-    logs = { search: jest.fn<any>().mockResolvedValue({ rows, total: 45 }) };
+    logs = { search: resolves({ rows, total: 45 }) };
     service = new AuditViewService(
       logs as never,
-      { findNames: jest.fn<any>().mockResolvedValue(new Map([[5, 'المدير']])) } as never,
-      { getTimezone: jest.fn<any>().mockResolvedValue('Asia/Damascus') } as never,
+      { findNames: resolves(new Map([[5, 'المدير']])) } as never,
+      { getTimezone: resolves('Asia/Damascus') } as never,
     );
   });
 

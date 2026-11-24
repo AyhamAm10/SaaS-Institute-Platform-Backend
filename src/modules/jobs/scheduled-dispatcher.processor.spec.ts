@@ -5,7 +5,7 @@ import { JobNames } from '../../infrastructure/queue/queue-names';
 
 describe('ScheduledDispatcherProcessor', () => {
   const build = () => {
-    const queue = () => ({ addBulk: jest.fn<any>() });
+    const queue = () => ({ addBulk: jest.fn<(...args: never[]) => Promise<unknown>>() });
     const fees = queue();
     const attendance = queue();
     const notifications = queue();

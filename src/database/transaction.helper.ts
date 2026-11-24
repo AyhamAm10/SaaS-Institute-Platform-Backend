@@ -51,7 +51,7 @@ export class TransactionHelper {
     return prisma.$transaction(async (tx) => {
       // Store the transaction client in AsyncLocalStorage so repositories
       // pick it up automatically via `this.client` in BaseRepository.
-      return TransactionContext.run(tx as Record<string, unknown>, fn);
+      return TransactionContext.run(tx, fn);
     }, options);
   }
 }

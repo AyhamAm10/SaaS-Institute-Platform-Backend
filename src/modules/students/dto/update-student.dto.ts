@@ -44,5 +44,5 @@ export class UpdateStudentDto extends StudentIdentityDto {
   /** Merged into the existing custom field values. */
   @IsOptional()
   @IsObject()
-  customFields?: Record<string, any>;
+  customFields?: Record<string, unknown>;
 }

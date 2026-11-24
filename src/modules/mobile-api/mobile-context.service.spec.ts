@@ -9,10 +9,10 @@ const child = (branchId: number, enrollment: { id: number; academicYearId: numbe
     studentEnrollments: enrollment
       ? [{ ...enrollment, sectionId: 4, section: { id: 4, name: 'A' } }]
       : [],
-  }) as any;
+  }) as never;
 
 describe('MobileContextService (context establishment)', () => {
-  let years: any;
+  let years: { findCurrentYearId: jest.Mock<() => Promise<number | null>> };
   let service: MobileContextService;
 
   const request = <T>(fn: () => Promise<T>) =>
@@ -23,7 +23,7 @@ describe('MobileContextService (context establishment)', () => {
 
   beforeEach(() => {
     years = { findCurrentYearId: jest.fn(async () => 20) };
-    service = new MobileContextService(years);
+    service = new MobileContextService(years as never);
   });
 
   it('branch = student branch, year = active enrollment year', async () => {

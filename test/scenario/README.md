@@ -4,7 +4,11 @@ Business flows tested end to end through the real HTTP API, on a real PostgreSQL
 database, with a controlled clock. They check the numbers users see (balances,
 rates, marks, counts) and the behaviour of whole flows, not single functions.
 
-Run: `npm run test:scenario` (Jest config `test/jest-scenario.json`, files `*.scenario-spec.ts`).
+These are the project's **end-to-end tests** (there are no mocked e2e files any more).
+
+Run: `npm run test:e2e` (alias `npm run test:scenario`; Jest config `test/jest-scenario.json`, files `*.scenario-spec.ts`).
+
+**One button for everything**: `npm run test:all` starts Redis (docker compose), creates the `*_test` database if missing and migrates it, then runs lint, the type check of src + tests, the unit tests and these e2e tests, and prints a summary. `npm run test:all:fresh` first drops and recreates the test database. Options: `--skip-e2e`, `--only-e2e`.
 
 ## Database
 - A separate database whose name MUST end with `_test` (the harness refuses any other).

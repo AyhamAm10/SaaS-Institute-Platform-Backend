@@ -19,8 +19,8 @@ export class TeacherRepository extends ContextScopedRepository<Teacher> {
    * Find teacher by ID without tenant scoping (cross-tenant safety checks).
    */
   async findRawById(id: number): Promise<Teacher | null> {
-    return (this.client as any).teacher.findUnique({
-      where: this.notDeleted({ id }),
+    return this.client.teacher.findUnique({
+      where: { id, deletedAt: null },
     });
   }
 
@@ -35,7 +35,7 @@ export class TeacherRepository extends ContextScopedRepository<Teacher> {
    * Find teacher by ID with full details (user, branches, qualifications, availabilities).
    */
   async findByIdWithDetails(id: number) {
-    return (this.client as any).teacher.findFirst({
+    return this.client.teacher.findFirst({
       where: this.scopeWhere({ id }),
       include: {
         user: {
@@ -78,7 +78,7 @@ export class TeacherRepository extends ContextScopedRepository<Teacher> {
   async findAllFiltered(
     query: TeacherQueryDto,
     onlyId?: number,
-  ): Promise<PaginatedResult<any>> {
+  ): Promise<PaginatedResult<unknown>> {
     const instituteId = this.getInstituteId();
     const where: Prisma.TeacherWhereInput = {
       instituteId,

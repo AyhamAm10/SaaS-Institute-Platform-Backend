@@ -16,7 +16,9 @@ import { ReportsService } from './reports.service';
 import { ReportVerificationService } from './report-verification.service';
 import { ReportExcelService } from './report-excel.service';
 import { StudentReports } from './builders/student.reports';
+import { StudentListReports } from './builders/student-list.reports';
 import { FinanceReports } from './builders/finance.reports';
+import { FinanceReceivableReports } from './builders/finance-receivables.reports';
 import { AttendanceReports } from './builders/attendance.reports';
 import { AcademicReports } from './builders/academic.reports';
 import { SheetReports } from './builders/sheets.reports';
@@ -47,7 +49,9 @@ import { AdminReports } from './builders/admin.reports';
     ReportVerificationService,
     ReportExcelService,
     StudentReports,
+    StudentListReports,
     FinanceReports,
+    FinanceReceivableReports,
     AttendanceReports,
     AcademicReports,
     SheetReports,

@@ -135,7 +135,7 @@ describe('[T7] 10.2 reports', () => {
           });
         if (res.status !== 200) throw new Error(`excel ${res.status}`);
         const wb = new ExcelJS.Workbook();
-        await wb.xlsx.load(res.body as Buffer);
+        await wb.xlsx.load(res.body as never);
         if (wb.worksheets.length === 0) throw new Error('excel without sheet');
       } catch (e) {
         failures.push(`${entry.key}: ${(e as Error).message.slice(0, 200)}`);

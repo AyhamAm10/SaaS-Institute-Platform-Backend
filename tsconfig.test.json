@@ -1,0 +1,6 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "noEmit": true, "module": "esnext", "moduleResolution": "bundler", "rootDir": "./" },
+  "include": ["src", "test"],
+  "exclude": ["node_modules", "dist"]
+}

@@ -2,6 +2,9 @@ import { jest } from '@jest/globals';
 import { LessonRemindersService, LESSON_REMINDER_MINUTES } from './lesson-reminders.service';
 import { minutesText } from './notification.messages';
 
+/** A stub that resolves to a fixed value (typed by inference, no `any`). */
+const resolves = <T>(value: T) => jest.fn(async (..._args: never[]) => value);
+
 const lesson = (over: Record<string, unknown> = {}) => ({
   entryId: 7, teacherId: 4, startTime: '10:00', subjectName: 'الرياضيات',
   sectionId: 3, sectionName: 'التاسع - أ', branchId: 1, roomName: 'قاعة 4', ...over,
@@ -10,10 +13,10 @@ const lesson = (over: Record<string, unknown> = {}) => ({
 describe('LessonRemindersService', () => {
   const build = (minutesOfDay: number, rows = [lesson()], closures: unknown[] = []) => {
     const lessons = {
-      lessonsStartingBetween: jest.fn<any>().mockResolvedValue(rows),
-      closuresOn: jest.fn<any>().mockResolvedValue(closures),
+      lessonsStartingBetween: resolves(rows),
+      closuresOn: resolves(closures),
     };
-    const notify = jest.fn<any>();
+    const notify = jest.fn(async (..._args: never[]) => undefined);
     const service = new LessonRemindersService(
       { localParts: async () => ({ date: '2026-11-18', minutesOfDay, dayOfWeek: 3 }) } as never,
       lessons as never,

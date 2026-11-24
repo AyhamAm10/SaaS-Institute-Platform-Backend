@@ -1,8 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { EnrollmentStatus, Student } from '@prisma/client';
+import { EnrollmentStatus, Section, Student } from '@prisma/client';
 import {
   MobileStudentOwner,
   MobileStudentRow,
+  StudentListRow,
   StudentRepository,
 } from './student.repository';
 import { AcademicYearRepository } from '../academic-years/academic-year.repository';
@@ -50,7 +51,7 @@ export class StudentsService {
     private readonly familyAccounts: FamilyAccountsService,
   ) {}
 
-  async create(dto: CreateStudentDto): Promise<Student> {
+  async create(dto: CreateStudentDto) {
     Ensure.required(dto.fullName?.trim(), 'fullName');
     Ensure.required(dto.birthDate, 'birthDate');
     Ensure.required(dto.gender, 'gender');
@@ -88,7 +89,7 @@ export class StudentsService {
       }
 
       let branchId = dto.branchId ?? RequestContext.getBranchId();
-      let section: any = null;
+      let section: Section | null = null;
 
       if (dto.sectionId) {
         section = await this.sectionRepository.findRawById(dto.sectionId);
@@ -132,11 +133,11 @@ export class StudentsService {
         });
       }
 
-      return this.studentRepository.findStudentById(student.id);
+      return this.findById(student.id);
     });
   }
 
-  async findAll(query: StudentQueryDto): Promise<PaginatedResult<any>> {
+  async findAll(query: StudentQueryDto): Promise<PaginatedResult<StudentListRow>> {
     const customFilters = await this.validateAndParseCustomFilters(
       query.customFilters,
     );
@@ -179,7 +180,7 @@ export class StudentsService {
     return { unassigned, newSince: created };
   }
 
-  async findById(id: number): Promise<any> {
+  async findById(id: number) {
     const student = await this.studentRepository.findStudentById(id);
     Ensure.exists(student, 'Student');
     return student;
@@ -189,7 +190,7 @@ export class StudentsService {
    * Update a student's profile. Section moves are enrollment operations and
    * are not handled here.
    */
-  async update(id: number, dto: UpdateStudentDto): Promise<any> {
+  async update(id: number, dto: UpdateStudentDto) {
     const existing = await this.findById(id);
     this.assertStudentInActiveBranch(existing);
 

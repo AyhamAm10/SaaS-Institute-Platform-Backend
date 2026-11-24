@@ -533,7 +533,7 @@ export class SectionsService {
       );
 
       // Validate teacher is assigned to this section's branch
-      const client = (this.sectionRepository as any).client;
+      const client = this.sectionRepository.rawClient;
       const branchTeacherCount = await client.branchTeacher.count({
         where: {
           instituteId: this.sectionRepository.getInstituteId(),
@@ -659,7 +659,7 @@ export class SectionsService {
       );
 
       // Validate teacher is assigned to this section's branch
-      const client = (this.sectionRepository as any).client;
+      const client = this.sectionRepository.rawClient;
       const branchTeacherCount = await client.branchTeacher.count({
         where: {
           instituteId: this.sectionRepository.getInstituteId(),

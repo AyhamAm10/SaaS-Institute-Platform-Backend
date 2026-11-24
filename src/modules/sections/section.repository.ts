@@ -56,8 +56,7 @@ export class SectionRepository extends ContextScopedRepository<Section> {
   async findByIdWithDetails(
     id: number,
   ): Promise<Record<string, unknown> | null> {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return (this.client as any).section.findFirst({
+    return this.client.section.findFirst({
       where: this.scopeWhere({ id }),
       include: {
         branch: {

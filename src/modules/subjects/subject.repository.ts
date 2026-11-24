@@ -42,8 +42,7 @@ export class SubjectRepository extends TenantAwareRepository<Subject> {
    * Count sections linked to this subject within the current tenant.
    */
   async countSectionSubjects(subjectId: number): Promise<number> {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return (this.client as any).sectionSubject.count({
+    return this.client.sectionSubject.count({
       where: {
         subjectId,
         instituteId: this.getInstituteId(),

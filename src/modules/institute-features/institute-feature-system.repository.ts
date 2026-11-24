@@ -21,8 +21,7 @@ export class InstituteFeatureSystemRepository extends SystemRepository<Institute
     key: FeatureKey,
     enabled: boolean,
   ): Promise<InstituteFeature> {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return (this.client as any).instituteFeature.upsert({
+    return this.client.instituteFeature.upsert({
       where: { instituteId_key: { instituteId, key } },
       update: { enabled },
       create: { instituteId, key, enabled },

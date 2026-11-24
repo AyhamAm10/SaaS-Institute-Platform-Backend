@@ -1,8 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
   Currency,
-  Installment,
-  Payment,
   Prisma,
   StudentSubscription,
 } from '@prisma/client';
@@ -22,7 +20,7 @@ export const CONTRACT_DETAILS_INCLUDE = {
       },
     },
   },
-} as const;
+} satisfies Prisma.StudentSubscriptionInclude;
 
 /**
  * Student contracts (StudentSubscription): one per enrollment. Audited.
@@ -113,7 +111,7 @@ export class SubscriptionRepository extends ContextScopedRepository<StudentSubsc
       include: REPORT_CONTRACT_INCLUDE,
       orderBy: [{ section: { name: 'asc' } }, { student: { fullName: 'asc' } }],
       take: filter.take,
-    }) as Promise<ReportContract[]>;
+    });
   }
 }
 
@@ -137,18 +135,13 @@ const REPORT_CONTRACT_INCLUDE = {
   installments: {
     select: { amount: true, paidAmount: true, dueDate: true, status: true },
   },
-} as const;
+} satisfies Prisma.StudentSubscriptionInclude;
 
 export type ReportContract = Prisma.StudentSubscriptionGetPayload<{
   include: typeof REPORT_CONTRACT_INCLUDE;
 }>;
 
 /** Contract with schedule and payments (CONTRACT_DETAILS_INCLUDE). */
-export type ContractDetails = StudentSubscription & {
-  section: { id: number; name: string; branchId: number };
-  academicYear: { id: number; name: string };
-  installments: Installment[];
-  payments: (Payment & {
-    allocations: { installmentId: number; amount: Prisma.Decimal }[];
-  })[];
-};
+export type ContractDetails = Prisma.StudentSubscriptionGetPayload<{
+  include: typeof CONTRACT_DETAILS_INCLUDE;
+}>;

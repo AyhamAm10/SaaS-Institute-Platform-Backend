@@ -1,5 +1,5 @@
 import { NotFoundException } from '@nestjs/common';
-import { AuditAction } from '@prisma/client';
+import { AuditAction, Prisma } from '@prisma/client';
 import { BaseRepository } from './base.repository';
 import { RequestContext } from '../context/request-context';
 import { PrismaService } from './prisma.service';
@@ -222,11 +222,11 @@ export abstract class TenantAwareRepository<T> extends BaseRepository<T> {
   }
 
   /** JSON-safe snapshot (Decimal/Date → string) without secret fields. */
-  private toAuditJson(value: Record<string, unknown>): Record<string, unknown> {
+  private toAuditJson(value: Record<string, unknown>): Prisma.InputJsonObject {
     const plain = JSON.parse(JSON.stringify(value)) as Record<string, unknown>;
     for (const key of Object.keys(plain)) {
       if (AUDIT_REDACTED_KEYS.test(key)) delete plain[key];
     }
-    return plain;
+    return plain as Prisma.InputJsonObject;
   }
 }

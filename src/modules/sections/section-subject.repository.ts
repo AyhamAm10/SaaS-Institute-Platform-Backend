@@ -1,7 +1,21 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { SectionSubject } from '@prisma/client';
+import { Prisma, SectionSubject } from '@prisma/client';
 import { TenantAwareRepository } from '../../database/tenant-aware.repository';
 import { PrismaService } from '../../database/prisma.service';
+
+const SUBJECT_WITH_TEACHER = {
+  subject: true,
+  teacher: {
+    include: {
+      user: { select: { id: true, fullName: true, phone: true } },
+    },
+  },
+} satisfies Prisma.SectionSubjectInclude;
+
+/** A section's subject with the subject and the assigned teacher's user. */
+export type SectionSubjectDetails = Prisma.SectionSubjectGetPayload<{
+  include: typeof SUBJECT_WITH_TEACHER;
+}>;
 
 /**
  * Tenant-scoped repository for SectionSubject entities.
@@ -60,23 +74,12 @@ export class SectionSubjectRepository extends TenantAwareRepository<SectionSubje
   /**
    * List all subjects assigned to a section including subject and assigned teacher details.
    */
-  async findSubjectsBySection(sectionId: number): Promise<SectionSubject[]> {
-    return this.findMany({
-      where: { sectionId },
-      include: {
-        subject: true,
-        teacher: {
-          include: {
-            user: {
-              select: {
-                id: true,
-                fullName: true,
-                phone: true,
-              },
-            },
-          },
-        },
-      },
+  async findSubjectsBySection(
+    sectionId: number,
+  ): Promise<SectionSubjectDetails[]> {
+    return this.client.sectionSubject.findMany({
+      where: this.scopeWhere({ sectionId }),
+      include: SUBJECT_WITH_TEACHER,
       orderBy: { createdAt: 'asc' },
     });
   }

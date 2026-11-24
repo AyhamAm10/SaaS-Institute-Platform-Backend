@@ -16,7 +16,7 @@ describe('JwtTokenService', () => {
         return '';
       }),
       get: jest.fn((key: string, defaultValue: string) => defaultValue),
-    } as any;
+    } as never;
 
     jwtService = new JwtService({});
     service = new JwtTokenService(jwtService, configService);

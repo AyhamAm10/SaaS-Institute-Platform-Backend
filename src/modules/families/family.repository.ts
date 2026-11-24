@@ -25,7 +25,7 @@ export class FamilyRepository extends TenantAwareRepository<Family> {
       ];
     }
 
-    return (this.client as any).family.findMany({
+    return this.client.family.findMany({
       where: this.notDeleted(where as Record<string, unknown>),
       include: {
         _count: {
@@ -41,7 +41,7 @@ export class FamilyRepository extends TenantAwareRepository<Family> {
     id: number,
   ): Promise<(Family & { _count?: { students: number } }) | null> {
     const instituteId = this.getInstituteId();
-    return (this.client as any).family.findFirst({
+    return this.client.family.findFirst({
       where: this.notDeleted({ id, instituteId }),
       include: {
         students: {

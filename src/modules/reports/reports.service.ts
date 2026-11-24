@@ -20,7 +20,9 @@ import { ReportVerificationService } from './report-verification.service';
 import { ReportExcelService } from './report-excel.service';
 import { ReportBuilder, ReportBuilderGroup, ReportContext } from './builders/report-context';
 import { StudentReports } from './builders/student.reports';
+import { StudentListReports } from './builders/student-list.reports';
 import { FinanceReports } from './builders/finance.reports';
+import { FinanceReceivableReports } from './builders/finance-receivables.reports';
 import { AttendanceReports } from './builders/attendance.reports';
 import { AcademicReports } from './builders/academic.reports';
 import { SheetReports } from './builders/sheets.reports';
@@ -66,7 +68,9 @@ export class ReportsService {
 
   constructor(
     @Inject(StudentReports) student: StudentReports,
+    @Inject(StudentListReports) studentLists: StudentListReports,
     @Inject(FinanceReports) finance: FinanceReports,
+    @Inject(FinanceReceivableReports) receivables: FinanceReceivableReports,
     @Inject(AttendanceReports) attendance: AttendanceReports,
     @Inject(AcademicReports) academic: AcademicReports,
     @Inject(SheetReports) sheets: SheetReports,
@@ -80,7 +84,7 @@ export class ReportsService {
     @Inject(ReportVerificationService) private readonly verification: ReportVerificationService,
     @Inject(ReportExcelService) private readonly excelWriter: ReportExcelService,
   ) {
-    const groups: ReportBuilderGroup[] = [student, finance, attendance, academic, sheets, admin];
+    const groups: ReportBuilderGroup[] = [student, studentLists, finance, receivables, attendance, academic, sheets, admin];
     this.builders = Object.assign({}, ...groups.map((g) => g.builders));
   }
 

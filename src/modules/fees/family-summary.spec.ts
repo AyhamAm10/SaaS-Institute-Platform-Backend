@@ -1,9 +1,9 @@
 import { FeesReportsService } from './fees-reports.service';
 
 const inst = (id: number, due: string, amount: number, paid: number) =>
-  ({ id, installmentNumber: id, dueDate: new Date(`${due}T00:00:00Z`), amount, paidAmount: paid, status: 'PENDING' }) as any;
+  ({ id, installmentNumber: id, dueDate: new Date(`${due}T00:00:00Z`), amount, paidAmount: paid, status: 'PENDING' }) as never;
 
-const contract = (id: number, student: { id: number; fullName: string }, currency: string, installments: any[]) =>
+const contract = (id: number, student: { id: number; fullName: string }, currency: string, installments: { amount: number }[]) =>
   ({
     id,
     student,
@@ -15,7 +15,7 @@ const contract = (id: number, student: { id: number; fullName: string }, currenc
     academicYear: { id: 1, name: '2026-2027' },
     installments,
     payments: [],
-  }) as any;
+  }) as never;
 
 describe('FeesReportsService.getFamilySummary', () => {
   it('sums the children per currency and keeps one summary per child', async () => {
@@ -29,7 +29,7 @@ describe('FeesReportsService.getFamilySummary', () => {
       ],
     };
     const clock = { today: async () => '2026-11-08' };
-    const service = new FeesReportsService(subscriptions as any, {} as any, {} as any, clock as any, {} as any);
+    const service = new FeesReportsService(subscriptions as never, {} as never, {} as never, clock as never, {} as never);
 
     const result = await service.getFamilySummary(7);
 
@@ -47,11 +47,11 @@ describe('FeesReportsService.getFamilySummary', () => {
 
   it('is empty for a family without contracts', async () => {
     const service = new FeesReportsService(
-      { findByFamily: async () => [] } as any,
-      {} as any,
-      {} as any,
-      { today: async () => '2026-11-08' } as any,
-      {} as any,
+      { findByFamily: async () => [] } as never,
+      {} as never,
+      {} as never,
+      { today: async () => '2026-11-08' } as never,
+      {} as never,
     );
     expect(await service.getFamilySummary(7)).toEqual({ totals: [], openContracts: [], students: [] });
   });

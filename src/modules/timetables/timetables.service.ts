@@ -4,7 +4,10 @@ import { TeacherAssignment, TeacherAvailability } from '@prisma/client';
 import { TimetableRepository } from './timetable.repository';
 import { TimetableEntryRepository } from './timetable-entry.repository';
 import { TimetableConflictService } from './services/timetable-conflict.service';
-import { TimetableSchedulerService } from './services/timetable-scheduler.service';
+import {
+  SchedulerResult,
+  TimetableSchedulerService,
+} from './services/timetable-scheduler.service';
 import { InstituteScheduleConfigService } from '../institute-schedule-config/institute-schedule-config.service';
 import { SectionRepository } from '../sections/section.repository';
 import { TeacherScopeService } from '../sections/teacher-scope.service';
@@ -23,6 +26,19 @@ import { GenerateTimetableDto } from './dto/generate-timetable.dto';
 import { SaveTimetableEntryDto } from './dto/save-timetable-entry.dto';
 import { LockService } from '../../infrastructure/lock/lock.service';
 import { LockKeys } from '../../infrastructure/lock/lock-keys';
+
+/** One section's outcome of a generation run. */
+export interface SectionGenerationResult {
+  sectionId: number;
+  sectionName: string;
+  success: boolean;
+  totalGenerated: number;
+  totalConflicts: number;
+  conflicts: SchedulerResult['conflicts'];
+  unassignedRequirements: SchedulerResult['unassignedRequirements'];
+  unassigned: SchedulerResult['unassignedRequirements'];
+  timetable: unknown;
+}
 
 @Injectable()
 export class TimetablesService {
@@ -148,10 +164,10 @@ export class TimetablesService {
     const scheduleConfig = await this.configService.getConfig();
 
     const conflicts = this.conflictService.detectConflicts({
-      entries: entries.map((e: any) => ({
+      entries: entries.map((e) => ({
         id: e.id,
         timetableId: e.timetableId,
-        sectionId,
+        sectionId: section.id,
         sectionName: section.name,
         academicBranchId: section.academicBranchId,
         subjectId: e.subjectId,
@@ -166,10 +182,10 @@ export class TimetablesService {
         endTime: e.endTime,
         isLocked: e.isLocked,
       })),
-      allInstituteEntries: allInstituteEntries.map((e: any) => ({
+      allInstituteEntries: allInstituteEntries.map((e) => ({
         id: e.id,
         timetableId: e.timetableId,
-        sectionId: e.timetable?.sectionId,
+        sectionId: e.timetable.sectionId,
         subjectId: e.subjectId,
         teacherId: e.teacherId,
         roomId: e.roomId,
@@ -177,7 +193,7 @@ export class TimetablesService {
         startTime: e.startTime,
         endTime: e.endTime,
       })),
-      sectionSubjects: sectionSubjects.map((ss: any) => ({
+      sectionSubjects: sectionSubjects.map((ss) => ({
         sectionId: ss.sectionId,
         subjectId: ss.subjectId,
         subjectName: ss.subject?.name,
@@ -192,10 +208,11 @@ export class TimetablesService {
 
     return {
       ...fullTimetable,
+      id: timetable.id,
       conflicts,
       stats: {
         totalEntries: entries.length,
-        lockedEntries: entries.filter((e: any) => e.isLocked).length,
+        lockedEntries: entries.filter((e) => e.isLocked).length,
         hardConflicts: conflicts.filter((c) => c.severity === 'HARD').length,
         softConflicts: conflicts.filter((c) => c.severity === 'SOFT').length,
       },
@@ -245,7 +262,7 @@ export class TimetablesService {
 
     const scheduleConfig = await this.configService.getConfig();
 
-    const results: any[] = [];
+    const results: SectionGenerationResult[] = [];
 
     for (const secId of targetSectionIds) {
       const section = await this.sectionRepository.findById(secId);
@@ -299,13 +316,13 @@ export class TimetablesService {
       const allInstituteEntries =
         await this.entryRepository.findInstituteEntriesForYear(targetYearId);
       const otherSectionEntries = allInstituteEntries.filter(
-        (e: any) => e.timetable?.sectionId !== secId,
+        (e) => e.timetable?.sectionId !== secId,
       );
 
       // Run solver
       const solveResult = await this.schedulerService.solve({
         sections: [section],
-        sectionSubjects: sectionSubjects.map((ss: any) => ({
+        sectionSubjects: sectionSubjects.map((ss) => ({
           id: ss.id,
           sectionId: ss.sectionId,
           subjectId: ss.subjectId,
@@ -313,10 +330,10 @@ export class TimetablesService {
           teacherId: ss.teacherId,
           weeklyPeriods: ss.weeklyPeriods || 1,
         })),
-        teachers: teachers.map((t: any) => ({ id: t.id })),
+        teachers: teachers.map((t) => ({ id: t.id })),
         teacherAssignments,
         teacherAvailabilities,
-        rooms: rooms.map((r: any) => ({
+        rooms: rooms.map((r) => ({
           id: r.id,
           name: r.name,
           capacity: r.capacity,
@@ -324,7 +341,7 @@ export class TimetablesService {
         roomAvailabilities,
         scheduleConfig,
         existingEntries: [
-          ...existingEntries.map((e: any) => ({
+          ...existingEntries.map((e) => ({
             id: e.id,
             timetableId: e.timetableId,
             sectionId: secId,
@@ -337,7 +354,7 @@ export class TimetablesService {
             endTime: e.endTime,
             isLocked: dto.lockExisting ? true : Boolean(e.isLocked),
           })),
-          ...otherSectionEntries.map((e: any) => ({
+          ...otherSectionEntries.map((e) => ({
             id: e.id,
             timetableId: e.timetableId,
             sectionId: e.timetable?.sectionId,
@@ -364,7 +381,7 @@ export class TimetablesService {
       // Persist in transaction
       await this.transactionHelper.executeInTransaction(async () => {
         if (dto.lockExisting) {
-          const client = (this.entryRepository as any).client;
+          const client = this.entryRepository.rawClient;
           await client.timetableEntry.updateMany({
             where: {
               instituteId: this.timetableRepository.getInstituteId(),
@@ -459,7 +476,7 @@ export class TimetablesService {
     );
 
     // Verify teacher is assigned to this section's branch
-    const client = (this.timetableRepository as any).client;
+    const client = this.timetableRepository.rawClient;
     const branchTeacherCount = await client.branchTeacher.count({
       where: {
         instituteId: this.timetableRepository.getInstituteId(),

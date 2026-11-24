@@ -25,20 +25,20 @@ export class RoomRepository extends ContextScopedRepository<Room> {
   }
 
   async findRawById(id: number): Promise<Room | null> {
-    return (this.client as any).room.findUnique({
-      where: this.notDeleted({ id }),
+    return this.client.room.findUnique({
+      where: { id, deletedAt: null },
     });
   }
 
   async countTimetableEntries(roomId: number): Promise<number> {
     const instituteId = this.getInstituteId();
-    return (this.client as any).timetableEntry.count({
+    return this.client.timetableEntry.count({
       where: { instituteId, roomId },
     });
   }
 
   async findByIdWithDetails(id: number) {
-    return (this.client as any).room.findFirst({
+    return this.client.room.findFirst({
       where: this.scopeWhere({ id }),
       include: {
         branch: { select: { id: true, name: true } },
@@ -54,7 +54,7 @@ export class RoomRepository extends ContextScopedRepository<Room> {
     });
   }
 
-  async findAllFiltered(query: RoomQueryDto): Promise<PaginatedResult<any>> {
+  async findAllFiltered(query: RoomQueryDto): Promise<PaginatedResult<unknown>> {
     const instituteId = this.getInstituteId();
     const where: Prisma.RoomWhereInput = {
       instituteId,

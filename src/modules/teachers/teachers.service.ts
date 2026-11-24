@@ -122,7 +122,7 @@ export class TeachersService {
     const instituteId = this.teacherRepository.getInstituteId();
 
     return this.transactionHelper.executeInTransaction(async () => {
-      const client = (this.teacherRepository as any).client;
+      const client = this.teacherRepository.rawClient;
 
       // 3. Create the login account (default password, forced change at first sign-in)
       const user = await this.provisioning.provision({
@@ -218,7 +218,7 @@ export class TeachersService {
     Ensure.exists(teacher, 'Teacher');
     await this.ensureTeacherAssignedToContextBranch(id);
 
-    const client = (this.teacherRepository as any).client;
+    const client = this.teacherRepository.rawClient;
     const user = await client.user.findUnique({
       where: { id: teacher.userId },
     });
@@ -450,7 +450,7 @@ export class TeachersService {
   ): Promise<void> {
     const contextBranchId = RequestContext.getBranchId();
     if (contextBranchId) {
-      const client = (this.teacherRepository as any).client;
+      const client = this.teacherRepository.rawClient;
       const count = await client.branchTeacher.count({
         where: {
           instituteId: this.teacherRepository.getInstituteId(),

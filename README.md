@@ -16,4 +16,4 @@ npm run prisma:seed
 npm run start:dev
 ```
 
-Needs PostgreSQL and Redis (see `.env`). Tests: `npm test`, `npm run test:e2e`. Lint/format: `npm run lint`, `npm run format`.
+Needs PostgreSQL and Redis (see `.env`). Tests: `npm run test:all` (everything), `npm test` (unit), `npm run test:e2e` (real database). Lint/format: `npm run lint`, `npm run format`.

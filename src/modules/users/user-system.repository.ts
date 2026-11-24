@@ -26,8 +26,7 @@ export class UserSystemRepository extends SystemRepository<User> {
    * Phone is unique per institute only — use {@link findLoginCandidates} for login.
    */
   async findByPhone(phone: string): Promise<User | null> {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return (this.client as any).user.findFirst({
+    return this.client.user.findFirst({
       where: { phone, deletedAt: null },
       orderBy: { id: 'asc' },
     });
@@ -41,8 +40,7 @@ export class UserSystemRepository extends SystemRepository<User> {
     phone: string,
     instituteCode?: string,
   ): Promise<User[]> {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return (this.client as any).user.findMany({
+    return this.client.user.findMany({
       where: {
         phone,
         deletedAt: null,
@@ -54,8 +52,7 @@ export class UserSystemRepository extends SystemRepository<User> {
 
   /** The user chose a new password: the default-password flag is cleared. */
   async setPassword(id: number, passwordHash: string): Promise<User> {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return (this.client as any).user.update({
+    return this.client.user.update({
       where: { id },
       data: { passwordHash, mustChangePassword: false },
     });
@@ -63,8 +60,7 @@ export class UserSystemRepository extends SystemRepository<User> {
 
   /** Find super admin user by phone and role. */
   async findSuperAdminByPhone(phone: string): Promise<User | null> {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return (this.client as any).user.findFirst({
+    return this.client.user.findFirst({
       where: {
         phone,
         role: UserRole.SUPER_ADMIN,
@@ -74,8 +70,7 @@ export class UserSystemRepository extends SystemRepository<User> {
 
   /** Find a user by ID with their institute data. Used for profile/token refresh. */
   async findByIdWithInstitute(id: number) {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return (this.client as any).user.findUnique({
+    return this.client.user.findUnique({
       where: { id, deletedAt: null, isActive: true },
       include: { institute: true },
     });
@@ -86,8 +81,7 @@ export class UserSystemRepository extends SystemRepository<User> {
    * refresh so deactivating a teacher also blocks the sign-in.
    */
   async isInactiveTeacher(userId: number): Promise<boolean> {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const count: number = await (this.client as any).teacher.count({
+    const count: number = await this.client.teacher.count({
       where: { userId, isActive: false },
     });
     return count > 0;
@@ -100,8 +94,7 @@ export class UserSystemRepository extends SystemRepository<User> {
     passwordHash: string;
     instituteId: number;
   }): Promise<User> {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return (this.client as any).user.create({
+    return this.client.user.create({
       data: {
         fullName: data.fullName,
         phone: data.phone,
@@ -114,8 +107,7 @@ export class UserSystemRepository extends SystemRepository<User> {
 
   /** Find any existing institute ID in the database. */
   async findAnyInstituteId(): Promise<number | null> {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const inst = await (this.client as any).institute.findFirst({
+    const inst = await this.client.institute.findFirst({
       select: { id: true },
       orderBy: { id: 'asc' },
     });
@@ -124,8 +116,7 @@ export class UserSystemRepository extends SystemRepository<User> {
 
   /** Provision a root system institute if the database is completely empty. */
   async createPlatformInstitute(phone: string): Promise<number> {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const inst = await (this.client as any).institute.create({
+    const inst = await this.client.institute.create({
       data: {
         code: PLATFORM_INSTITUTE_CODE,
         name: 'منصة المعاهد التعليمية',

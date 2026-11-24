@@ -9,8 +9,10 @@
 | Task | Command |
 |---|---|
 | Build / lint / format | `npm run build` / `npm run lint` (oxlint) / `npm run format` |
-| Unit tests / e2e | `npm test` / `npm run test:e2e` |
-| Scenario tests (real PostgreSQL, separate `*_test` database) | `npm run test:scenario` (harness and rules: `test/scenario/README.md`) |
+| **Everything in one go** (Redis + test database + lint + types + unit + e2e) | `npm run test:all` (`test:all:fresh` first recreates the `*_test` database) |
+| Unit tests (pure logic only) | `npm test` |
+| End-to-end tests (real PostgreSQL `*_test` database, real HTTP, no mocks) | `npm run test:e2e` (= `test:scenario`; harness and rules: `test/scenario/README.md`) |
+| Type check of src + tests | `npm run typecheck` |
 | Migration (dev) | `npm run prisma:migrate` (`prisma:migrate:create` to only create the file) |
 | Seed / reset DB | `npm run prisma:seed` / `npm run db:reset` |
 

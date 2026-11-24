@@ -14,7 +14,7 @@ export class TeacherAvailabilityRepository extends TenantAwareRepository<Teacher
    */
   async findByTeacher(teacherId: number): Promise<TeacherAvailability[]> {
     const instituteId = this.getInstituteId();
-    return (this.client as any).teacherAvailability.findMany({
+    return this.client.teacherAvailability.findMany({
       where: { instituteId, teacherId },
       orderBy: [{ dayOfWeek: 'asc' }, { startTime: 'asc' }],
     });
@@ -28,7 +28,7 @@ export class TeacherAvailabilityRepository extends TenantAwareRepository<Teacher
     windows: Array<{ dayOfWeek: number; startTime: string; endTime: string }>,
   ): Promise<TeacherAvailability[]> {
     const instituteId = this.getInstituteId();
-    const client = this.client as any;
+    const client = this.client;
 
     await client.teacherAvailability.deleteMany({
       where: { instituteId, teacherId },

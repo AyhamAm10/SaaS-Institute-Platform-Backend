@@ -16,13 +16,13 @@ export class TimetableRepository extends ContextScopedRepository<Timetable> {
     sectionId: number,
     academicYearId: number,
   ): Promise<Timetable | null> {
-    return (this.client as any).timetable.findFirst({
+    return this.client.timetable.findFirst({
       where: this.scopeWhere({ sectionId, academicYearId }),
     });
   }
 
   async findWithEntries(id: number) {
-    return (this.client as any).timetable.findFirst({
+    return this.client.timetable.findFirst({
       where: this.scopeWhere({ id }),
       include: {
         section: {
@@ -60,7 +60,7 @@ export class TimetableRepository extends ContextScopedRepository<Timetable> {
     name: string,
   ): Promise<Timetable> {
     const instituteId = this.getInstituteId();
-    return (this.client as any).timetable.upsert({
+    return this.client.timetable.upsert({
       where: {
         instituteId_academicYearId_sectionId: {
           instituteId,

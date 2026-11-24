@@ -204,7 +204,7 @@ export class AuthService {
     dto: ChangePasswordDto,
   ): Promise<AuthResponse> {
     const user = await this.userSystemRepository.findByIdWithInstitute(userId);
-    Ensure.unauthorized(!user, ErrorMessages.get('token_invalid'));
+    if (!user) throw new UnauthorizedException(ErrorMessages.get('token_invalid'));
     Ensure.unauthorized(
       !(await bcrypt.compare(dto.currentPassword, user.passwordHash)),
       ErrorMessages.get('current_password_wrong'),

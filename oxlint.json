@@ -1,9 +1,17 @@
 {
   "$schema": "https://raw.githubusercontent.com/oxc-project/oxc/main/crates/oxc_linter/src/rules.rs",
+  "plugins": ["typescript"],
   "rules": {
-    "@typescript-eslint/no-explicit-any": "off",
-    "@typescript-eslint/no-floating-promises": "warn"
+    "typescript/no-explicit-any": "error",
+    "typescript/ban-ts-comment": "error",
+    "typescript/no-floating-promises": "warn"
   },
+  "overrides": [
+    {
+      "files": ["test/scenario/support/client.ts"],
+      "rules": { "typescript/no-explicit-any": "off" }
+    }
+  ],
   "env": {
     "node": true
   }

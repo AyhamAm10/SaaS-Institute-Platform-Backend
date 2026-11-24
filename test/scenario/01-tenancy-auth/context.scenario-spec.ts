@@ -88,7 +88,7 @@ describe('[T2] 1.5 branch and year context', () => {
       ['timetable entry', 'post', `/academic-years/${inst.yearId}/sections/${malkiSection}/timetable/entries`, { subjectId: subject, dayOfWeek: 0, startTime: '08:00', endTime: '08:45' }],
     ];
     const outcome: Record<string, number> = {};
-    const bodies: Record<string, any> = {};
+    const bodies: Record<string, { enrolled: unknown[]; rejected: { studentId: number }[] }> = {};
     for (const [name, method, path, body] of writes) {
       const res = await mazzeh.call(method, path, body, { status: 999 }).catch((e: Error) => e.message);
       outcome[name] = Number(/-> (\d{3})/.exec(String(res))?.[1]);
@@ -101,7 +101,7 @@ describe('[T2] 1.5 branch and year context', () => {
     expect({ payment: outcome.payment, note: outcome["student note"] }).toEqual({ payment: 400, note: 201 });
     // enrolling never fails as a whole: the student is reported as rejected
     expect(bodies.enroll.enrolled).toEqual([]);
-    expect(bodies.enroll.rejected.map((r: { studentId: number }) => r.studentId)).toEqual([free]);
+    expect(bodies.enroll.rejected.map((r) => r.studentId)).toEqual([free]);
     const after = await snapshot();
     expect(after).toEqual([before[0], before[1] + 1, ...before.slice(2)]);
     void ab;

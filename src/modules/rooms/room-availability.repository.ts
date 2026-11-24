@@ -11,7 +11,7 @@ export class RoomAvailabilityRepository extends TenantAwareRepository<RoomAvaila
 
   async findByRoom(roomId: number): Promise<RoomAvailability[]> {
     const instituteId = this.getInstituteId();
-    return (this.client as any).roomAvailability.findMany({
+    return this.client.roomAvailability.findMany({
       where: { instituteId, roomId },
       orderBy: [{ dayOfWeek: 'asc' }, { startTime: 'asc' }],
     });
@@ -22,7 +22,7 @@ export class RoomAvailabilityRepository extends TenantAwareRepository<RoomAvaila
     windows: Array<{ dayOfWeek: number; startTime: string; endTime: string }>,
   ): Promise<RoomAvailability[]> {
     const instituteId = this.getInstituteId();
-    const client = this.client as any;
+    const client = this.client;
 
     await client.roomAvailability.deleteMany({
       where: { instituteId, roomId },

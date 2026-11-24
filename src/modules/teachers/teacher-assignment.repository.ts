@@ -18,7 +18,7 @@ export class TeacherAssignmentRepository extends TenantAwareRepository<TeacherAs
     subjectId: number,
   ): Promise<TeacherAssignment | null> {
     const instituteId = this.getInstituteId();
-    return (this.client as any).teacherAssignment.findFirst({
+    return this.client.teacherAssignment.findFirst({
       where: {
         instituteId,
         teacherId,
@@ -33,7 +33,7 @@ export class TeacherAssignmentRepository extends TenantAwareRepository<TeacherAs
    */
   async findByTeacher(teacherId: number): Promise<TeacherAssignment[]> {
     const instituteId = this.getInstituteId();
-    return (this.client as any).teacherAssignment.findMany({
+    return this.client.teacherAssignment.findMany({
       where: { instituteId, teacherId },
       include: {
         academicBranch: true,
@@ -48,7 +48,7 @@ export class TeacherAssignmentRepository extends TenantAwareRepository<TeacherAs
    */
   async deleteAssignment(id: number): Promise<void> {
     const instituteId = this.getInstituteId();
-    await (this.client as any).teacherAssignment.deleteMany({
+    await this.client.teacherAssignment.deleteMany({
       where: { id, instituteId },
     });
   }

@@ -1,9 +1,9 @@
 import { buildStudentFinance } from './student-finance';
 
 const inst = (id: number, number: number, dueDate: string, amount: number, paid: number, status = 'PENDING') =>
-  ({ id, installmentNumber: number, dueDate: new Date(`${dueDate}T00:00:00Z`), amount, paidAmount: paid, status }) as any;
+  ({ id, installmentNumber: number, dueDate: new Date(`${dueDate}T00:00:00Z`), amount, paidAmount: paid, status }) as never;
 
-const contract = (id: number, currency: string, total: number, installments: any[], extra: object = {}) =>
+const contract = (id: number, currency: string, total: number, installments: object[], extra: object = {}) =>
   ({
     id,
     currency,
@@ -14,7 +14,7 @@ const contract = (id: number, currency: string, total: number, installments: any
     installments,
     payments: [],
     ...extra,
-  }) as any;
+  }) as never;
 
 describe('buildStudentFinance', () => {
   const today = '2026-11-08';
