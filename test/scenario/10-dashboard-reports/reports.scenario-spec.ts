@@ -232,7 +232,13 @@ describe('[T7] 10.2 reports', () => {
 
   it('[REP-08] exam results and section results use competition ranking 1, 2, 2', async () => {
     const e = await report('exam-results', { examId });
-    expect(rowsOf(e).map((r) => [r[0], r[1], r[3]])).toEqual([[1, 'طالب A1', 90], [2, 'طالب A2', 75], [2, 'طالب A3', 75]]);
+    const examRows = rowsOf(e);
+    expect(examRows.map((row) => row[0])).toEqual([1, 2, 2]);
+    // Equal scores have the same rank regardless of the database row order.
+    const studentsAndResults = examRows
+      .map((row) => [row[1], row[0], row[3]])
+      .sort(([a], [b]) => String(a).localeCompare(String(b)));
+    expect(studentsAndResults).toEqual([['طالب A1', 1, 90], ['طالب A2', 2, 75], ['طالب A3', 2, 75]]);
     expect([stat(e, 'المتوسط'), stat(e, 'نسبة النجاح')]).toEqual([16, 100]);
     const sr = await report('section-results', { sectionId: sec.A });
     expect(rowsOf(sr).map((r) => r[0])).toEqual([1, 2, 2]);
