@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import { PrismaService } from './prisma.service';
 import { TransactionContext } from './transaction.context';
 
@@ -29,7 +30,7 @@ export class TransactionHelper {
    */
   async executeInTransaction<T>(
     fn: () => Promise<T>,
-    options?: { maxWait?: number; timeout?: number },
+    options?: { maxWait?: number; timeout?: number; isolationLevel?: Prisma.TransactionIsolationLevel },
   ): Promise<T> {
     return TransactionHelper.run(this.prisma, fn, options);
   }
@@ -41,7 +42,7 @@ export class TransactionHelper {
   static async run<T>(
     prisma: PrismaService,
     fn: () => Promise<T>,
-    options?: { maxWait?: number; timeout?: number },
+    options?: { maxWait?: number; timeout?: number; isolationLevel?: Prisma.TransactionIsolationLevel },
   ): Promise<T> {
     // If already inside an interactive transaction, reuse the active context
     if (TransactionContext.get()) {

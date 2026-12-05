@@ -10,6 +10,23 @@ datasource db {
 // Users & Institutes
 // ---------------------------------------------------------------------------
 
+model AndroidRelease {
+  id           Int      @id @default(autoincrement())
+  app          String
+  version      String
+  versionCode  Int      @map("version_code")
+  releaseNotes String   @map("release_notes")
+  mandatory    Boolean  @default(false)
+  fileName     String   @map("file_name")
+  originalName String   @map("original_name")
+  size         Int
+  downloads    Int      @default(0)
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  @@unique([app, versionCode])
+  @@map("android_releases")
+}
+
 model Institute {
   id             Int      @id @default(autoincrement())
   /// Public login code (users enter it when the same phone exists in several institutes)

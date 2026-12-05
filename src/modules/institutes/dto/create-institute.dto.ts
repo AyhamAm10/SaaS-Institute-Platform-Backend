@@ -4,6 +4,7 @@ import {
   IsString,
   IsTimeZone,
   Matches,
+  MaxLength,
   MinLength,
 } from 'class-validator';
 import { Transform } from 'class-transformer';
@@ -11,6 +12,7 @@ import {
   INSTITUTE_CODE_PATTERN,
   normalizeInstituteCode,
 } from '../../../common/types/institute-code';
+import { BRAND_COLOR, BRAND_LOGO_URL } from '../../institute-profile/dto/institute-branding.dto';
 
 /**
  * DTO for creating an institute and its initial administrator account.
@@ -36,15 +38,16 @@ export class CreateInstituteDto {
   timezone?: string;
 
   @IsOptional()
-  @IsString()
+  @Matches(BRAND_LOGO_URL)
+  @MaxLength(2048)
   logoUrl?: string;
 
   @IsOptional()
-  @IsString()
+  @Matches(BRAND_COLOR)
   primaryColor?: string;
 
   @IsOptional()
-  @IsString()
+  @Matches(BRAND_COLOR)
   secondaryColor?: string;
 
   @IsNotEmpty()

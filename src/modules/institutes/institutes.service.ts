@@ -79,8 +79,8 @@ export class InstitutesService {
         name: dto.name,
         ...(dto.timezone && { timezone: dto.timezone }),
         logoUrl: dto.logoUrl ?? '',
-        primaryColor: dto.primaryColor ?? '#1a73e8',
-        secondaryColor: dto.secondaryColor ?? '#34a853',
+        primaryColor: dto.primaryColor ?? '#141416',
+        secondaryColor: dto.secondaryColor ?? '#F16726',
         phone: dto.phone,
         address: dto.address,
       });

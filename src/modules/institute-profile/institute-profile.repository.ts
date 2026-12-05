@@ -44,9 +44,20 @@ export class InstituteProfileRepository extends SystemRepository<Institute> {
     });
   }
 
+  async findPublicBranding(code: string): Promise<Pick<InstituteProfileData, 'code' | 'name' | 'logoUrl' | 'primaryColor' | 'secondaryColor'> | null> {
+    return this.client.institute.findUnique({
+      where: { code },
+      select: { code: true, name: true, logoUrl: true, primaryColor: true, secondaryColor: true },
+    });
+  }
+
+  async findPublishedLogo(code: string): Promise<{ id: number; logoUrl: string } | null> {
+    return this.client.institute.findUnique({ where: { code }, select: { id: true, logoUrl: true } });
+  }
+
   async updateProfile(
     instituteId: number,
-    data: { name?: string; phone?: string; address?: string; timezone?: string },
+    data: Partial<Pick<InstituteProfileData, 'name' | 'phone' | 'address' | 'timezone' | 'logoUrl' | 'primaryColor' | 'secondaryColor'>>,
   ): Promise<InstituteProfileData> {
     return this.client.institute.update({
       where: { id: instituteId },

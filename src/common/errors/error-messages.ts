@@ -14,6 +14,8 @@ type MessageParams = Record<string, string>;
  */
 const messages: Record<string, Record<string, string>> = {
   en: {
+    apk_release_order: 'The build number must be higher than the published build',
+    apk_release_mismatch: 'The APK package, version, or signing certificate does not match',
     not_found: '{resource} not found',
     already_exists: '{resource} already exists',
     required: '{field} is required',
@@ -246,6 +248,8 @@ const messages: Record<string, Record<string, string>> = {
     account_wrong_type: 'This account does not belong to the selected type',
   },
   ar: {
+    apk_release_order: 'يجب أن يكون رقم البناء أعلى من الإصدار المنشور',
+    apk_release_mismatch: 'حزمة التطبيق أو الإصدار أو شهادة توقيع الملف غير مطابقة',
     not_found: '{resource} غير موجود',
     already_exists: '{resource} موجود بالفعل',
     required: '{field} مطلوب',

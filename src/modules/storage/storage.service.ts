@@ -33,6 +33,23 @@ const FILE_NAME_PATTERN = /^[0-9a-f-]{36}\.(jpg|png|webp|pdf)$/;
 export class StorageService {
   constructor(@Inject(STORAGE_DRIVER) private readonly driver: StorageDriver) {}
 
+  putAndroidRelease(fileName: string, content: Buffer, contentType: string): Promise<void> {
+    return this.driver.put(this.androidKey(fileName), content, contentType);
+  }
+
+  readAndroidRelease(fileName: string): Promise<Readable | null> {
+    return this.driver.get(this.androidKey(fileName));
+  }
+
+  deleteAndroidRelease(fileName: string): Promise<void> {
+    return this.driver.delete(this.androidKey(fileName));
+  }
+
+  private androidKey(fileName: string): string {
+    Ensure.custom(!/^[a-f0-9-]{36}\.apk$/.test(fileName), ErrorMessages.get('file_not_found'), 404);
+    return `platform/android-releases/${fileName}`;
+  }
+
   async upload(
     category: FileCategory,
     file: IncomingFile | undefined,
@@ -63,12 +80,26 @@ export class StorageService {
     category: FileCategory,
     fileName: string,
   ): Promise<{ stream: Readable; contentType: string }> {
+    return this.readForInstitute(RequestContext.getInstituteId(), category, fileName);
+  }
+
+  async readInstituteLogo(instituteId: number, fileName: string): Promise<{ stream: Readable; contentType: string }> {
+    return this.readForInstitute(instituteId, FileCategory.INSTITUTE_LOGO, fileName);
+  }
+
+  async deleteOwnInstituteLogo(path: string): Promise<void> {
+    const fileName = path.split('/').pop() ?? '';
+    Ensure.custom(!FILE_NAME_PATTERN.test(fileName), ErrorMessages.get('file_not_found'), 404);
+    await this.driver.delete(this.buildKey(FileCategory.INSTITUTE_LOGO, fileName));
+  }
+
+  private async readForInstitute(instituteId: number, category: FileCategory, fileName: string): Promise<{ stream: Readable; contentType: string }> {
     Ensure.custom(
       !FILE_NAME_PATTERN.test(fileName),
       ErrorMessages.get('file_not_found'),
       404,
     );
-    const stream = await this.driver.get(this.buildKey(category, fileName));
+    const stream = await this.driver.get(`institutes/${instituteId}/${category}/${fileName}`);
     Ensure.custom(!stream, ErrorMessages.get('file_not_found'), 404);
 
     const extension = fileName.split('.').pop()!;
