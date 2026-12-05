@@ -58,14 +58,15 @@ jobs:
       # Proves every migration applies on an empty database
       - run: npx prisma migrate deploy
       - run: npm run build
-      # The E2E command runs the scenario suite. Use one worker so the
-      # initial platform account is provisioned before another suite needs it.
+      # Start one scenario before the parallel runs so the fresh database and
+      # platform account are initialized once.
       - name: Scenario tests (real database)
         env:
           SCENARIO_DATABASE_URL: postgresql://ci:ci@localhost:5432/institute_test
         run: |
-          TZ=UTC npm run test:e2e -- --runInBand
-          TZ=Asia/Damascus SCENARIO_SKIP_MIGRATE=1 npm run test:e2e -- --runInBand
+          TZ=UTC npm run test:e2e -- --runInBand app-distribution.scenario-spec.ts
+          TZ=UTC SCENARIO_SKIP_MIGRATE=1 npm run test:e2e
+          TZ=Asia/Damascus SCENARIO_SKIP_MIGRATE=1 npm run test:e2e
       - uses: actions/upload-artifact@v4
         with:
           name: dist

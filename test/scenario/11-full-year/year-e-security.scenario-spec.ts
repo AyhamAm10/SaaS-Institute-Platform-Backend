@@ -2,25 +2,24 @@
  * [T8] YEAR-E: security over time. Plan: 11-full-year-scenarios.md
  * Two institutes (ألف and باء) live the same three months (September -> November 2026): payments, attendance,
  * exams, notes. Every name of each carries its marker. At the end of every month, every GET route without
- * parameters (read from docs/generated/api.md) is called by A's owner, and every app route by A's family and
+ * parameters (read from controller metadata) is called by A's owner, and every app route by A's family and
  * teacher: no text of B may appear (and the other way round).
  * Mid-October a registrar of A becomes an accountant.
  */
 import { afterAll, beforeAll, describe, expect, it, jest } from '@jest/globals';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { startApp, type ScenarioApp } from '../support/app';
 import { InstituteFixture, signIn } from '../support/builders';
 import { type Api, uniquePhone } from '../support/client';
 import { realClock, setClock } from '../support/clock';
 import { buildWorld, type World } from '../support/world';
+import { scenarioEndpoints } from '../support/routes';
 
-/** Staff GET routes without path parameters, from the generated API map. */
-function staffReadRoutes(): string[] {
-  const map = readFileSync(join(process.cwd(), '../docs/generated/api.md'), 'utf8');
-  return [...map.matchAll(/^\| GET \| `([^`]+)` \| ([^|]+) \|/gm)]
-    .filter(([, path, access]) => !path.includes(':') && !/public|roles:/i.test(access) && !path.startsWith('/health'))
-    .map(([, path]) => path)
+/** Staff GET routes without path parameters. */
+function staffReadRoutes(s: ScenarioApp): string[] {
+  return scenarioEndpoints(s.app)
+    .filter(({ method, path, public: isPublic, restrictedByRole }) =>
+      method === 'get' && !path.includes(':') && !isPublic && !restrictedByRole && !path.startsWith('/health'))
+    .map(({ path }) => path)
     .filter((p) => !p.startsWith('/platform') && !p.startsWith('/institutes') && !p.endsWith('/excel'));
 }
 
@@ -38,7 +37,7 @@ describe('[T8] YEAR-E security over time', () => {
   /** Every text A's users can read (lists, reports, dashboard, both apps). */
   const everythingReadableBy = async (k: 'A' | 'B'): Promise<string> => {
     const parts: string[] = [];
-    for (const path of staffReadRoutes()) {
+    for (const path of staffReadRoutes(s)) {
       const body = await inst[k].admin.call('get', path, undefined, { status: 999 }).catch((e: Error) => e.message);
       parts.push(String(typeof body === 'string' ? body : JSON.stringify(body)));
     }

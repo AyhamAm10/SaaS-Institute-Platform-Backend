@@ -2,38 +2,25 @@
  * [T2] 1.1 Tenant isolation. Plan: docs/private/test-plan/01-tenancy-auth-roles.md
  *
  * Institute B owns one record of every kind, all named with a marker. Institute A's
- * admin then calls EVERY endpoint that takes an id (read from docs/generated/api.md,
+ * admin then calls EVERY non-public endpoint that takes an id (read from controller metadata,
  * so a new endpoint is covered automatically) with B's ids. A call fails the test if:
  *   - it answers 5xx, or
  *   - it answers 2xx with B's marker in the body (a leak), or
  * and at the end every row B owns (every table with institute_id) must be unchanged.
  */
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from '@jest/globals';
 import { startApp, type ScenarioApp } from '../support/app';
 import { InstituteFixture, signIn } from '../support/builders';
 import { realClock, setClock } from '../support/clock';
 import { buildWorld, tenantFingerprint, type World } from '../support/world';
+import { scenarioEndpoints, type ScenarioEndpoint } from '../support/routes';
 
-type Method = 'get' | 'post' | 'patch' | 'put' | 'delete';
-interface Endpoint { method: Method; path: string }
-
-/** Every endpoint with a route parameter, from the generated API map. */
-function parameterizedEndpoints(): Endpoint[] {
-  const md = readFileSync(resolve(process.cwd(), '../docs/generated/api.md'), 'utf8');
-  const out: Endpoint[] = [];
-  for (const m of md.matchAll(/^\| (GET|POST|PATCH|PUT|DELETE) \| `([^`]+)` \|/gm)) {
-    if (m[2].includes(':')) out.push({ method: m[1].toLowerCase() as Method, path: m[2] });
-  }
-  return out;
-}
 
 /** Paths that do not take a tenant record id (or are covered by their own test). */
 const NOT_A_RECORD = [/^\/files\//, /^\/reports\/:key/, /^\/reports\/verify\//, /^\/mobile\//, /^\/payments\/by-receipt\//];
 
 /** Valid bodies for the writes, so a refusal can only come from the tenant check. */
-function bodyFor(e: Endpoint, b: World): unknown {
+function bodyFor(e: ScenarioEndpoint, b: World): unknown {
   const id = b.ids;
   const bodies: Record<string, unknown> = {
     'patch /students/:id': { fullName: 'تعديل من معهد آخر' },
@@ -100,10 +87,11 @@ describe('[T2] 1.1 tenant isolation', () => {
   });
 
   it('[TEN-14] no endpoint lets institute A read or change a record of institute B', async () => {
-    const endpoints = parameterizedEndpoints().filter((e) => !NOT_A_RECORD.some((re) => re.test(e.path)));
+    const endpoints = scenarioEndpoints(s.app).filter((e) =>
+      !e.public && e.path.includes(':') && !NOT_A_RECORD.some((re) => re.test(e.path)));
     expect(endpoints.length).toBeGreaterThan(100);
     // Reads first, writes next, deletes last (a broken delete must not hide other leaks)
-    const order: Record<Method, number> = { get: 0, post: 1, put: 1, patch: 1, delete: 2 };
+    const order: Record<ScenarioEndpoint['method'], number> = { get: 0, post: 1, put: 1, patch: 1, delete: 2 };
     endpoints.sort((x, y) => order[x.method] - order[y.method]);
 
     const violations: string[] = [];
