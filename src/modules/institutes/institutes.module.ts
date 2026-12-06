@@ -6,9 +6,10 @@ import { InstituteClockService } from './institute-clock.service';
 import { UsersModule } from '../users/users.module';
 import { AcademicBranchesModule } from '../academic-branches/academic-branches.module';
 import { ReferenceDataModule } from '../reference-data/reference-data.module';
+import { StorageModule } from '../storage/storage.module';
 
 @Module({
-  imports: [UsersModule, AcademicBranchesModule, ReferenceDataModule],
+  imports: [UsersModule, AcademicBranchesModule, ReferenceDataModule, StorageModule],
   controllers: [InstitutesController],
   providers: [InstitutesService, InstituteRepository, InstituteClockService],
   exports: [InstitutesService, InstituteRepository, InstituteClockService],

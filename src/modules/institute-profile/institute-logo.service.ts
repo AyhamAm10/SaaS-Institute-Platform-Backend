@@ -1,19 +1,11 @@
 import type { Readable } from 'node:stream';
 import { Inject, Injectable } from '@nestjs/common';
 import { Ensure } from '../../common/errors/ensure';
-import { ErrorMessages } from '../../common/errors/error-messages';
 import { RequestContext } from '../../context/request-context';
-import { FileCategory, type IncomingFile } from '../storage/dto/upload-file.dto';
+import type { IncomingFile } from '../storage/dto/upload-file.dto';
 import { StorageService } from '../storage/storage.service';
 import { InstituteProfileRepository, type InstituteProfileData } from './institute-profile.repository';
 import { STORED_INSTITUTE_LOGO } from './dto/institute-branding.dto';
-
-function supportedLogo(file: IncomingFile): boolean {
-  const { buffer, mimetype } = file;
-  if (mimetype === 'image/png') return buffer.subarray(0, 8).toString('hex') === '89504e470d0a1a0a';
-  if (mimetype === 'image/jpeg') return buffer.subarray(0, 3).toString('hex') === 'ffd8ff';
-  return mimetype === 'image/webp' && buffer.toString('ascii', 0, 4) === 'RIFF' && buffer.toString('ascii', 8, 12) === 'WEBP';
-}
 
 @Injectable()
 export class InstituteLogoService {
@@ -24,12 +16,12 @@ export class InstituteLogoService {
 
   async upload(file?: IncomingFile): Promise<InstituteProfileData> {
     Ensure.required(file, 'file');
-    Ensure.custom(!supportedLogo(file), ErrorMessages.get('file_type_not_allowed'), 400);
-    const uploaded = await this.storage.upload(FileCategory.INSTITUTE_LOGO, file);
+    const instituteId = RequestContext.getInstituteId();
+    const uploaded = await this.storage.uploadInstituteLogo(instituteId, file);
     try {
-      return await this.repository.updateProfile(RequestContext.getInstituteId(), { logoUrl: uploaded.url });
+      return await this.repository.updateProfile(instituteId, { logoUrl: uploaded.url });
     } catch (error) {
-      await this.storage.deleteOwnInstituteLogo(uploaded.url);
+      await this.storage.deleteInstituteLogo(instituteId, uploaded.url);
       throw error;
     }
   }

@@ -10,7 +10,12 @@ import {
   Patch,
   Post,
   Query,
+  UploadedFile,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import type { IncomingFile } from '../storage/dto/upload-file.dto';
+import { MAX_UPLOAD_BYTES } from '../storage/storage.service';
 import { InstitutesService } from './institutes.service';
 import { CreateInstituteDto } from './dto/create-institute.dto';
 import { UpdateInstituteDto } from './dto/update-institute.dto';
@@ -34,10 +39,12 @@ export class InstitutesController {
    * Create a new institute and provision its admin account.
    */
   @Post()
+  @UseInterceptors(FileInterceptor('logo', { limits: { fileSize: MAX_UPLOAD_BYTES, files: 1 } }))
   async create(
     @Body() dto: CreateInstituteDto,
+    @UploadedFile() logo?: IncomingFile,
   ): Promise<InstituteWithAdminResponse> {
-    return this.institutesService.createInstitute(dto);
+    return this.institutesService.createInstitute(dto, logo);
   }
 
   /**
@@ -61,10 +68,12 @@ export class InstitutesController {
    */
   @Patch(':id')
   @HttpCode(HttpStatus.OK)
+  @UseInterceptors(FileInterceptor('logo', { limits: { fileSize: MAX_UPLOAD_BYTES, files: 1 } }))
   async update(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateInstituteDto,
+    @UploadedFile() logo?: IncomingFile,
   ) {
-    return this.institutesService.update(id, dto);
+    return this.institutesService.update(id, dto, logo);
   }
 }

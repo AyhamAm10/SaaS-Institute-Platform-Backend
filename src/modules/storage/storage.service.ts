@@ -24,6 +24,12 @@ const ALLOWED_TYPES: Record<string, string> = {
 
 const FILE_NAME_PATTERN = /^[0-9a-f-]{36}\.(jpg|png|webp|pdf)$/;
 
+function isLogoImage({ buffer, mimetype }: IncomingFile): boolean {
+  if (mimetype === 'image/png') return buffer.subarray(0, 8).toString('hex') === '89504e470d0a1a0a';
+  if (mimetype === 'image/jpeg') return buffer.subarray(0, 3).toString('hex') === 'ffd8ff';
+  return mimetype === 'image/webp' && buffer.toString('ascii', 0, 4) === 'RIFF' && buffer.toString('ascii', 8, 12) === 'WEBP';
+}
+
 /**
  * Tenant-isolated file storage. Every key is prefixed with the caller's
  * institute (`institutes/<instituteId>/…`) and files can only be read back
@@ -55,23 +61,34 @@ export class StorageService {
     file: IncomingFile | undefined,
   ): Promise<UploadedFileResponse> {
     Ensure.required(file, 'file');
-    const extension = ALLOWED_TYPES[file!.mimetype];
+    return this.uploadForInstitute(RequestContext.getInstituteId(), category, file);
+  }
+
+  uploadInstituteLogo(instituteId: number, file: IncomingFile): Promise<UploadedFileResponse> {
+    return this.uploadForInstitute(instituteId, FileCategory.INSTITUTE_LOGO, file);
+  }
+
+  private async uploadForInstitute(instituteId: number, category: FileCategory, file: IncomingFile): Promise<UploadedFileResponse> {
+    const extension = ALLOWED_TYPES[file.mimetype];
     Ensure.custom(!extension, ErrorMessages.get('file_type_not_allowed'), 400);
+    if (category === FileCategory.INSTITUTE_LOGO) {
+      Ensure.custom(!isLogoImage(file), ErrorMessages.get('file_type_not_allowed'), 400);
+    }
     Ensure.custom(
-      file!.size > MAX_UPLOAD_BYTES,
+      file.size > MAX_UPLOAD_BYTES,
       ErrorMessages.get('file_too_large'),
       400,
     );
 
     const fileName = `${randomUUID()}.${extension}`;
-    const key = this.buildKey(category, fileName);
-    await this.driver.put(key, file!.buffer, file!.mimetype);
+    const key = `institutes/${instituteId}/${category}/${fileName}`;
+    await this.driver.put(key, file.buffer, file.mimetype);
 
     return {
       key,
       url: `/files/${category}/${fileName}`,
-      contentType: file!.mimetype,
-      size: file!.size,
+      contentType: file.mimetype,
+      size: file.size,
     };
   }
 
@@ -87,10 +104,10 @@ export class StorageService {
     return this.readForInstitute(instituteId, FileCategory.INSTITUTE_LOGO, fileName);
   }
 
-  async deleteOwnInstituteLogo(path: string): Promise<void> {
+  async deleteInstituteLogo(instituteId: number, path: string): Promise<void> {
     const fileName = path.split('/').pop() ?? '';
     Ensure.custom(!FILE_NAME_PATTERN.test(fileName), ErrorMessages.get('file_not_found'), 404);
-    await this.driver.delete(this.buildKey(FileCategory.INSTITUTE_LOGO, fileName));
+    await this.driver.delete(`institutes/${instituteId}/${FileCategory.INSTITUTE_LOGO}/${fileName}`);
   }
 
   private async readForInstitute(instituteId: number, category: FileCategory, fileName: string): Promise<{ stream: Readable; contentType: string }> {
@@ -109,7 +126,4 @@ export class StorageService {
     return { stream: stream!, contentType };
   }
 
-  private buildKey(category: FileCategory, fileName: string): string {
-    return `institutes/${RequestContext.getInstituteId()}/${category}/${fileName}`;
-  }
 }

@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { User, Institute } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 import { InstituteRepository } from './institute.repository';
@@ -18,12 +18,16 @@ import { SystemCacheService } from '../../infrastructure/cache/system-cache.serv
 import { StudentStatusesService } from '../reference-data/student-statuses/student-statuses.service';
 import { OfficialListsService } from '../reference-data/official-lists/official-lists.service';
 import { CacheKeys } from '../../infrastructure/cache/cache-keys';
+import { StorageService } from '../storage/storage.service';
+import type { IncomingFile } from '../storage/dto/upload-file.dto';
 
 /**
  * Service managing Institute lifecycle and Super Admin tenant provisioning.
  */
 @Injectable()
 export class InstitutesService {
+  private readonly logger = new Logger(InstitutesService.name);
+
   constructor(
     @Inject(InstituteRepository)
     private readonly instituteRepository: InstituteRepository,
@@ -39,6 +43,7 @@ export class InstitutesService {
     private readonly studentStatusesService: StudentStatusesService,
     @Inject(OfficialListsService)
     private readonly officialListsService: OfficialListsService,
+    @Inject(StorageService) private readonly storage: StorageService,
   ) {}
 
   /**
@@ -57,6 +62,7 @@ export class InstitutesService {
    */
   async createInstitute(
     dto: CreateInstituteDto,
+    logo?: IncomingFile,
   ): Promise<InstituteWithAdminResponse> {
     // 1. Resolve institute login code
     let code = dto.code;
@@ -73,8 +79,9 @@ export class InstitutesService {
     const passwordHash = await bcrypt.hash(dto.adminPassword, 12);
 
     // 3. Atomically create Institute, Admin User, InstituteAdmin link, and default Academic Branches
+    let uploaded: { instituteId: number; url: string } | undefined;
     return this.transactionHelper.executeInTransaction(async () => {
-      const institute = await this.instituteRepository.create({
+      let institute = await this.instituteRepository.create({
         code,
         name: dto.name,
         ...(dto.timezone && { timezone: dto.timezone }),
@@ -103,10 +110,19 @@ export class InstitutesService {
       await this.studentStatusesService.provisionDefaults(institute.id);
       await this.officialListsService.provisionDefaults(institute.id);
 
+      if (logo) {
+        const { url } = await this.storage.uploadInstituteLogo(institute.id, logo);
+        uploaded = { instituteId: institute.id, url };
+        institute = await this.instituteRepository.update(institute.id, { logoUrl: url });
+      }
+
       return {
         institute,
         admin: this.toSafeUser(adminUser),
       };
+    }).catch(async (error: unknown) => {
+      if (uploaded) await this.discardFailedLogo(uploaded.instituteId, uploaded.url);
+      throw error;
     });
   }
 
@@ -167,7 +183,7 @@ export class InstitutesService {
   /**
    * Update institute details (name, login code, branding, contact).
    */
-  async update(id: number, dto: UpdateInstituteDto): Promise<Institute> {
+  async update(id: number, dto: UpdateInstituteDto, logo?: IncomingFile): Promise<Institute> {
     const existing = await this.findById(id);
 
     if (dto.code !== undefined && dto.code !== existing.code) {
@@ -193,8 +209,15 @@ export class InstitutesService {
     }
     if (data['name'] !== undefined) Ensure.required(data['name'], 'name');
 
+    const uploadedLogo = logo && await this.storage.uploadInstituteLogo(id, logo);
+    if (uploadedLogo) data['logoUrl'] = uploadedLogo.url;
     if (Object.keys(data).length > 0) {
-      await this.instituteRepository.update(id, data);
+      try {
+        await this.instituteRepository.update(id, data);
+      } catch (error) {
+        if (uploadedLogo) await this.discardFailedLogo(id, uploadedLogo.url);
+        throw error;
+      }
       if (data['timezone'] !== undefined) {
         await this.systemCache.delForInstitute(
           id,
@@ -204,6 +227,14 @@ export class InstitutesService {
       }
     }
     return this.findById(id);
+  }
+
+  private async discardFailedLogo(instituteId: number, url: string): Promise<void> {
+    try {
+      await this.storage.deleteInstituteLogo(instituteId, url);
+    } catch (error) {
+      this.logger.warn(`Could not clean up an unused institute logo for institute ${instituteId}`, error);
+    }
   }
 
   private toSafeUser(user: User): SafeUser {
