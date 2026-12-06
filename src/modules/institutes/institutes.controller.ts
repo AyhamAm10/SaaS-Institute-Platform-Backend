@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
@@ -61,6 +62,12 @@ export class InstitutesController {
   @Get(':id')
   async findById(@Param('id', ParseIntPipe) id: number) {
     return this.institutesService.findById(id);
+  }
+
+  @Delete(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async delete(@Param('id', ParseIntPipe) id: number): Promise<void> {
+    await this.institutesService.delete(id);
   }
 
   /**

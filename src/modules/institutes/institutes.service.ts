@@ -1,11 +1,13 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { User, Institute } from '@prisma/client';
+import { User, Institute, Prisma } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 import { InstituteRepository } from './institute.repository';
 import { UserSystemRepository } from '../users/user-system.repository';
 import { AcademicBranchesService } from '../academic-branches/academic-branches.service';
 import { TransactionHelper } from '../../database/transaction.helper';
 import { Ensure } from '../../common/errors/ensure';
+import { ErrorMessages } from '../../common/errors/error-messages';
+import { RequestContext } from '../../context/request-context';
 import { CreateInstituteDto } from './dto/create-institute.dto';
 import { UpdateInstituteDto } from './dto/update-institute.dto';
 import { InstituteWithAdminResponse } from './dto/institute-response.dto';
@@ -234,6 +236,24 @@ export class InstitutesService {
       await this.storage.deleteInstituteLogo(instituteId, url);
     } catch (error) {
       this.logger.warn(`Could not clean up an unused institute logo for institute ${instituteId}`, error);
+    }
+  }
+
+  async delete(id: number): Promise<void> {
+    try {
+      await this.transactionHelper.executeInTransaction(async () => {
+        const institute = await this.findById(id);
+        Ensure.forbidden(institute.code === 'PLATFORM' || id === RequestContext.getInstituteId(), ErrorMessages.get('institute_delete_protected'));
+        Ensure.custom(await this.instituteRepository.hasProtectedAccount(id), ErrorMessages.get('institute_delete_in_use'), 409);
+        await this.instituteRepository.deleteProvisioning(id);
+        await this.instituteRepository.delete(id);
+      }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError) {
+        Ensure.custom(error.code === 'P2003', ErrorMessages.get('institute_delete_in_use'), 409);
+        Ensure.custom(error.code === 'P2034', ErrorMessages.get('operation_in_progress'), 409);
+      }
+      throw error;
     }
   }
 

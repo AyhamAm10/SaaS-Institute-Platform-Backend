@@ -104,4 +104,24 @@ describe('Institute branding and Android distribution', () => {
       .attach('logo', Buffer.from('not an image'), { filename: 'invalid.png', contentType: 'image/png' }).expect(400);
     expect(await anonymous.get(brandPath)).toMatchObject({ logoUrl: after.logoUrl });
   });
+
+  it('only lets the platform owner delete an unused institute', async () => {
+    const platform = await signInPlatform(scenario);
+    const created = await platform.post<{ institute: { id: number; code: string } }>('/institutes', {
+      name: 'معهد مؤقت للحذف',
+      phone: uniquePhone(),
+      address: 'دمشق',
+      adminFullName: 'مدير تجريبي',
+      adminPhone: uniquePhone(),
+      adminPassword: 'Scenario#2026',
+    });
+    const path = `/institutes/${created.institute.id}`;
+    await institute.admin.fails('delete', path, 403);
+    await platform.fails('delete', `/institutes/${institute.id}`, 409);
+    const owner = await platform.get<{ instituteId: number }>('/auth/me');
+    await platform.fails('delete', `/institutes/${owner.instituteId}`, 403);
+    await platform.del(path, undefined, { status: 204 });
+    await platform.fails('get', path, 404);
+    await anonymous.fails('get', `/institute/branding/${created.institute.code}`, 404);
+  });
 });

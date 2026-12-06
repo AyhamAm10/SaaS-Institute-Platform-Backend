@@ -14,6 +14,8 @@ type MessageParams = Record<string, string>;
  */
 const messages: Record<string, Record<string, string>> = {
   en: {
+    institute_delete_protected: 'The platform institute cannot be deleted',
+    institute_delete_in_use: 'This institute contains operational data or additional accounts and cannot be deleted',
     apk_release_order: 'The build number must be higher than the published build',
     apk_release_mismatch: 'The APK package, version, or signing certificate does not match',
     not_found: '{resource} not found',
@@ -248,6 +250,8 @@ const messages: Record<string, Record<string, string>> = {
     account_wrong_type: 'This account does not belong to the selected type',
   },
   ar: {
+    institute_delete_protected: 'لا يمكن حذف معهد المنصّة',
+    institute_delete_in_use: 'لا يمكن حذف المعهد لوجود بيانات تشغيلية أو حسابات مرتبطة به',
     apk_release_order: 'يجب أن يكون رقم البناء أعلى من الإصدار المنشور',
     apk_release_mismatch: 'حزمة التطبيق أو الإصدار أو شهادة توقيع الملف غير مطابقة',
     not_found: '{resource} غير موجود',

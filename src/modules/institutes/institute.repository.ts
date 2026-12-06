@@ -35,6 +35,25 @@ export class InstituteRepository extends SystemRepository<Institute> {
     });
   }
 
+  async hasProtectedAccount(instituteId: number): Promise<boolean> {
+    return (await this.client.user.count({
+      where: { instituteId, OR: [{ role: { not: 'INSTITUTE_ADMIN' } }, { instituteAdmin: { is: null } }] },
+    })) > 0;
+  }
+
+  async deleteProvisioning(instituteId: number): Promise<void> {
+    const where = { instituteId };
+    await this.client.instituteAdmin.deleteMany({ where });
+    await this.client.user.deleteMany({ where });
+    await this.client.academicBranch.deleteMany({ where });
+    await this.client.studentStatus.deleteMany({ where });
+    await this.client.nationality.deleteMany({ where });
+    await this.client.religion.deleteMany({ where });
+    await this.client.language.deleteMany({ where });
+    await this.client.enrollmentSituation.deleteMany({ where });
+    await this.client.instituteFeature.deleteMany({ where });
+  }
+
   /**
    * Find an institute by ID including its administrators.
    */
