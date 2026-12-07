@@ -31,12 +31,12 @@ export class InstituteProfileService {
     return profile;
   }
 
-  async getBranding(code?: string): Promise<InstituteBranding> {
+  async getBranding(code?: string): Promise<InstituteBranding & Pick<InstituteProfileData, 'appDownloadTrack'>> {
     const profile = code
       ? code === 'PLATFORM' ? null : await this.repository.findPublicBranding(code)
       : await this.getProfile();
     Ensure.exists(profile, 'Institute');
-    return asInstituteBranding(profile);
+    return { ...asInstituteBranding(profile), appDownloadTrack: profile.appDownloadTrack };
   }
 
   async updateProfile(

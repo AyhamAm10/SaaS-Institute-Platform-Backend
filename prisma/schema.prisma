@@ -27,7 +27,13 @@ model AndroidRelease {
   @@map("android_releases")
 }
 
+enum AppDownloadTrack {
+  GENERAL
+  JEEL_AL_SALAM
+}
+
 model Institute {
+  appDownloadTrack AppDownloadTrack @default(GENERAL) @map("app_download_track")
   id             Int      @id @default(autoincrement())
   /// Public login code (users enter it when the same phone exists in several institutes)
   code           String   @unique

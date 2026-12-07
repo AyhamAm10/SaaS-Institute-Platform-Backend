@@ -1,4 +1,5 @@
 import {
+  IsEnum,
   IsNotEmpty,
   IsOptional,
   IsString,
@@ -17,7 +18,13 @@ import { BRAND_COLOR, BRAND_LOGO_URL } from '../../institute-profile/dto/institu
 /**
  * DTO for creating an institute and its initial administrator account.
  */
+import { AppDownloadTrack } from '@prisma/client';
+
 export class CreateInstituteDto {
+  @IsOptional()
+  @IsEnum(AppDownloadTrack)
+  appDownloadTrack?: AppDownloadTrack;
+
   // ── Institute Details ──────────────────────────────────────────────
   @IsNotEmpty()
   @IsString()

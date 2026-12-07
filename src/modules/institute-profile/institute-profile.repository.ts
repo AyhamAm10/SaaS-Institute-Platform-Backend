@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { Institute } from '@prisma/client';
+import { AppDownloadTrack, Institute } from '@prisma/client';
 import { SystemRepository } from '../../database/system.repository';
 import { PrismaService } from '../../database/prisma.service';
 
@@ -13,6 +13,7 @@ export interface InstituteProfileData {
   logoUrl: string;
   primaryColor: string;
   secondaryColor: string;
+  appDownloadTrack: AppDownloadTrack;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -27,6 +28,7 @@ const PROFILE_SELECT = {
   logoUrl: true,
   primaryColor: true,
   secondaryColor: true,
+  appDownloadTrack: true,
   createdAt: true,
   updatedAt: true,
 } as const;
@@ -44,10 +46,10 @@ export class InstituteProfileRepository extends SystemRepository<Institute> {
     });
   }
 
-  async findPublicBranding(code: string): Promise<Pick<InstituteProfileData, 'code' | 'name' | 'logoUrl' | 'primaryColor' | 'secondaryColor'> | null> {
+  async findPublicBranding(code: string): Promise<Pick<InstituteProfileData, 'code' | 'name' | 'logoUrl' | 'primaryColor' | 'secondaryColor' | 'appDownloadTrack'> | null> {
     return this.client.institute.findUnique({
       where: { code },
-      select: { code: true, name: true, logoUrl: true, primaryColor: true, secondaryColor: true },
+      select: { code: true, name: true, logoUrl: true, primaryColor: true, secondaryColor: true, appDownloadTrack: true },
     });
   }
 
