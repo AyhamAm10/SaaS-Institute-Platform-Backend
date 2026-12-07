@@ -31,6 +31,7 @@ describe('Institute branding and Android distribution', () => {
       secondaryColor: '#F6AE39',
     });
     const branding = {
+      appDownloadTrack: 'GENERAL',
       code: saved.code,
       name: saved.name,
       logoUrl: 'https://example.test/mark.png',
@@ -79,6 +80,7 @@ describe('Institute branding and Android distribution', () => {
       .field('name', 'معهد تجربة رفع الشعار')
       .field('phone', uniquePhone())
       .field('address', 'دمشق')
+      .field('appDownloadTrack', 'GENERAL')
       .field('adminFullName', 'مدير معهد التجربة')
       .field('adminPhone', uniquePhone())
       .field('adminPassword', 'Scenario#2026')
@@ -91,8 +93,9 @@ describe('Institute branding and Android distribution', () => {
     const before = await anonymous.get<{ logoUrl: string }>(brandPath);
     await http.get(`/api${before.logoUrl}`).expect(200).expect('Content-Type', /image\/png/);
 
-    await http.patch(`/api/institutes/${id}`).set('Authorization', auth).field('name', 'معهد تجربة معدل').expect(200);
-    expect(await anonymous.get(brandPath)).toMatchObject({ logoUrl: before.logoUrl });
+    await http.patch(`/api/institutes/${id}`).set('Authorization', auth)
+      .field('name', 'معهد تجربة معدل').field('appDownloadTrack', 'JEEL_AL_SALAM').expect(200);
+    expect(await anonymous.get(brandPath)).toMatchObject({ logoUrl: before.logoUrl, appDownloadTrack: 'JEEL_AL_SALAM' });
 
     await http.patch(`/api/institutes/${id}`).set('Authorization', auth)
       .attach('logo', png, { filename: 'replacement.png', contentType: 'image/png' }).expect(200);
