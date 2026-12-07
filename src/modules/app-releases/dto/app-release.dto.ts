@@ -4,6 +4,8 @@ import { IsEnum, IsIn, IsInt, IsNotEmpty, IsString, Matches, Max, MaxLength, Min
 export enum AndroidApp {
   Parents = 'parents',
   Teacher = 'teacher',
+  InstituteParents = 'institute-parents',
+  InstituteTeacher = 'institute-teacher',
 }
 
 export class ReleaseAppDto {

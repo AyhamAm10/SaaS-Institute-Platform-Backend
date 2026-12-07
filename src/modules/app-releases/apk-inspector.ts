@@ -12,10 +12,14 @@ const run = promisify(execFile);
 const applicationIds = {
   [AndroidApp.Parents]: 'me.ayhamashram.jil.parents',
   [AndroidApp.Teacher]: 'me.ayhamashram.jil.teacher',
+  [AndroidApp.InstituteParents]: 'me.ayhamashram.institute.parents',
+  [AndroidApp.InstituteTeacher]: 'me.ayhamashram.institute.teacher',
 };
 const trustedFingerprint = {
   [AndroidApp.Parents]: 'APK_PARENTS_CERT_SHA256',
   [AndroidApp.Teacher]: 'APK_TEACHER_CERT_SHA256',
+  [AndroidApp.InstituteParents]: 'APK_INSTITUTE_PARENTS_CERT_SHA256',
+  [AndroidApp.InstituteTeacher]: 'APK_INSTITUTE_TEACHER_CERT_SHA256',
 };
 
 @Injectable()
