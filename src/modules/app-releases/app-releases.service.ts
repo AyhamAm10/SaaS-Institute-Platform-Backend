@@ -12,7 +12,7 @@ import { AppReleasesRepository } from './app-releases.repository';
 import { AndroidApp, PublishReleaseDto } from './dto/app-release.dto';
 
 export const APK_CONTENT_TYPE = 'application/vnd.android.package-archive';
-export const MAX_APK_BYTES = 100 * 1024 * 1024;
+export const MAX_APK_BYTES = 200 * 1024 * 1024;
 export type IncomingApk = IncomingFile & { originalname: string };
 
 function publicRelease({ app, version, versionCode, releaseNotes, size, createdAt }: AndroidRelease) {
