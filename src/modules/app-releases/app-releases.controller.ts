@@ -16,6 +16,14 @@ export class AppReleasesController {
     return this.service.history();
   }
 
+  @Get('readiness')
+  @Roles(UserRole.SUPER_ADMIN)
+  @Header('Cache-Control', 'no-store')
+  async readiness(@Query() query: ReleaseAppDto) {
+    await this.service.checkReadiness(query.app);
+    return { ready: true };
+  }
+
   @Post()
   @Roles(UserRole.SUPER_ADMIN)
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_APK_BYTES, fields: 5, files: 1 } }))

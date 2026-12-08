@@ -26,9 +26,26 @@ const trustedFingerprint = {
 export class ApkInspector {
   private readonly logger = new Logger(ApkInspector.name);
 
-  async verify(content: Buffer, release: PublishReleaseDto): Promise<void> {
-    const expected = process.env[trustedFingerprint[release.app]]?.replace(/:/g, '').trim().toLowerCase();
+  private expectedFingerprint(app: AndroidApp): string {
+    const expected = process.env[trustedFingerprint[app]]?.replace(/:/g, '').trim().toLowerCase();
     Ensure.custom(!expected || !/^[a-f0-9]{64}$/.test(expected), ErrorMessages.get('service_unavailable'), 503);
+    return expected ?? '';
+  }
+
+  async checkReadiness(app: AndroidApp): Promise<void> {
+    this.expectedFingerprint(app);
+    try {
+      await Promise.all([
+        run(process.env.APK_AAPT_PATH || 'aapt', ['version'], { timeout: 5000 }),
+        run(process.env.APK_SIGNER_PATH || 'apksigner', ['version'], { timeout: 5000 }),
+      ]);
+    } catch {
+      Ensure.custom(true, ErrorMessages.get('service_unavailable'), 503);
+    }
+  }
+
+  async verify(content: Buffer, release: PublishReleaseDto): Promise<void> {
+    const expected = this.expectedFingerprint(release.app);
     const directory = await mkdtemp(join(tmpdir(), 'platform-apk-'));
     const path = join(directory, 'release.apk');
     try {

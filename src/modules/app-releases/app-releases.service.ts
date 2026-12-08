@@ -66,6 +66,10 @@ export class AppReleasesService {
     });
   }
 
+  async checkReadiness(app: AndroidApp): Promise<void> {
+    await this.inspector.checkReadiness(app);
+  }
+
   async active(app: AndroidApp): Promise<ReturnType<typeof publicRelease> | null> {
     const row = await this.repository.active(app);
     return row && publicRelease(row);
