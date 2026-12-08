@@ -50,6 +50,32 @@ describe('Institute branding and Android distribution', () => {
     expect(await institute.admin.get('/institute/branding')).toEqual(branding);
   });
 
+  it('serves the uploaded platform logo used by the signed-in dashboard', async () => {
+    const platform = await signInPlatform(scenario);
+    const previous = await platform.get<{ logoUrl: string }>('/institute/profile');
+    const http = request(await scenario.app.getUrl());
+    const png = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a0yQAAAAASUVORK5CYII=',
+      'base64',
+    );
+    const credentials = await anonymous.post<{ accessToken: string }>('/auth/login', {
+      phone: process.env['SUPER_ADMIN_NUMBER'],
+      password: process.env['SUPER_ADMIN_PASSWORD'],
+    });
+    try {
+      await http.post('/api/institute/profile/logo')
+        .set('Authorization', `Bearer ${credentials.accessToken}`)
+        .attach('file', png, { filename: 'platform.png', contentType: 'image/png' })
+        .expect(201);
+      const { institute } = await platform.get<{ institute: { logoUrl: string } }>('/auth/me');
+      expect(institute.logoUrl).toMatch(/^\/files\/institute-logo\/.+\.png$/);
+      await http.get('/api/institute/branding/PLATFORM/logo').expect(200).expect('Content-Type', /image\/png/);
+      await anonymous.fails('get', '/institute/branding/PLATFORM', 404);
+    } finally {
+      await platform.patch('/institute/profile', { logoUrl: previous.logoUrl });
+    }
+  });
+
   it('restricts publishing and history to the platform owner and exposes a public check', async () => {
     await institute.admin.fails('get', '/app-releases', 403);
     await institute.admin.fails('post', '/app-releases', 403);

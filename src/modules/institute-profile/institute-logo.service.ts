@@ -27,7 +27,7 @@ export class InstituteLogoService {
   }
 
   async read(code: string): Promise<{ stream: Readable; contentType: string }> {
-    const row = code === 'PLATFORM' ? null : await this.repository.findPublishedLogo(code);
+    const row = await this.repository.findPublishedLogo(code);
     const fileName = row && STORED_INSTITUTE_LOGO.exec(row.logoUrl)?.[1];
     Ensure.exists(row, 'Institute');
     Ensure.exists(fileName, 'Logo');
